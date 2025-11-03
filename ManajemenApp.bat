@@ -7,7 +7,7 @@ echo.
 cd /d "%~dp0main"
 
 :: kalau kamu pakai PHP portable di runtime\php, aktifkan baris di bawah dan sesuaikan
-:: set PATH=%~dp0runtime\php;%PATH%
+set PATH=%~dp0runtime\php;%PATH%
 
 :: jalankan Laravel di background
 start "" cmd /c "php artisan serve --host=127.0.0.1 --port=8000"
