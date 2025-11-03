@@ -4,8 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\AbsensiController;
 // Route::get('/', fn() => redirect()->route('import.form')); // optional: root -> form
-Route::get('/import', [ImportController::class, 'form'])->name('import.form');
-Route::post('/import', [ImportController::class, 'store'])->name('import.store');
+
 // Route::get('/absen', [AbsensiController::class, 'index'])->name('absen.index');
 // Route::get('/', function () {
 //     return view('welcome');
@@ -13,11 +12,44 @@ Route::post('/import', [ImportController::class, 'store'])->name('import.store')
 
 
 
-// simple page views
-Route::view('/', 'pages.dashboard')->name('dashboard');
+// Route::view('/reports', 'pages.reports')->name('reports');
+// Route::get('/absen', [AbsensiController::class, 'index'])->name('absen.index');
+// Route::view('/', 'pages.dashboard')->name('dashboard');
+// Route::get('/import', [ImportController::class, 'form'])->name('import.form');
+// Route::post('/import', [ImportController::class, 'store'])->name('import.store');
+
+
+
+
 // Route::view('/import', 'pages.import')->name('import.form');
-Route::view('/reports', 'pages.reports')->name('reports');
+
 
 // Absen routes: GET for viewing / filtering, POST for form actions (placeholder)
-Route::get('/absen', [AbsensiController::class, 'index'])->name('absen.index');
+
 // Route::post('/absen', [AbsensiController::class, 'store'])->name('absen.store');
+
+
+use App\Http\Controllers\SimpleAuthController;
+use App\Http\Middleware\SimpleAuth;
+
+Route::get('/login', [SimpleAuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [SimpleAuthController::class, 'login'])->name('login.post');
+Route::post('/logout', [SimpleAuthController::class, 'logout'])->name('logout');
+
+
+// Atau langsung kelas middleware:
+Route::middleware(SimpleAuth::class)->group(function () {
+
+    // Dashboard utama setelah login
+    Route::view('/', 'pages.dashboard')->name('dashboard');
+
+    // Import Data
+    Route::get('/import', [ImportController::class, 'form'])->name('import.form');
+    Route::post('/import', [ImportController::class, 'store'])->name('import.store');
+
+    // Halaman Absen
+    Route::get('/absen', [AbsensiController::class, 'index'])->name('absen.index');
+
+    // Halaman Reports
+    Route::view('/reports', 'pages.reports')->name('reports');
+});
