@@ -58,7 +58,6 @@ class ReportParser
         ],
     ];
 
-    /** Helper: iterasi kolom dari "B" ke "M", dll */
     private function iterColumns(string $from, string $to): array
     {
         $cols = [];
@@ -70,7 +69,6 @@ class ReportParser
         return $cols;
     }
 
-    /** Parse "01/07/2025~31/07/2025" */
     private function parsePeriod(?string $raw): ?array
     {
         if (!$raw) return null;
@@ -82,7 +80,6 @@ class ReportParser
         return null;
     }
 
-    /** Ekstrak integer aman dari sel */
     private function intvalCell($val): int
     {
         if ($val === null || $val === '') return 0;
@@ -99,7 +96,7 @@ class ReportParser
         return (bool)preg_match('/^\d{1,2}:\d{2}(:\d{2})?$/', $v);
     }
 
-    /** Normalisasi jam ke "HH:MM:SS" */
+
     private function normTime(string $v): string
     {
         $v = trim($v);
@@ -110,7 +107,7 @@ class ReportParser
         return $v;
     }
 
-    /** Parse label tanggal seperti "01 Sel" -> day=01, gunakan periode untuk tahun/bulan */
+
     private function parseDateLabel(string $label, array $period): ?string
     {
         $label = trim($label);
@@ -127,10 +124,7 @@ class ReportParser
         return $date->format('Y-m-d');
     }
 
-    /**
-     * Parse satu blok (pegawai i) pada sheet.
-     * Menghasilkan 1 pegawai, daftar kehadiran harian, dan ringkasan bulanan.
-     */
+    
     private function parseBlock(Worksheet $ws, array $block, string $fallbackPeriodCell, string $sourceFile): array
     {
         $employees = [];

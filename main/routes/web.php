@@ -48,8 +48,17 @@ Route::middleware(SimpleAuth::class)->group(function () {
     Route::post('/import', [ImportController::class, 'store'])->name('import.store');
 
     // Halaman Absen
-    Route::get('/absen', [AbsensiController::class, 'index'])->name('absen.index');
 
     // Halaman Reports
+    Route::view('/reports', 'pages.reports')->name('reports');
+
+
+   Route::get('/absensi', [AbsensiController::class, 'index'])->name('absen.index');
+Route::get('/absensi/summary', [AbsensiController::class, 'summary'])->name('absen.summary');
+Route::get('/absensi/grid', [AbsensiController::class, 'grid'])->name('absen.grid');
+
+    Route::post('/absensi/import', [ImportController::class, 'store'])->name('import.store');
+
+    // Laporan
     Route::view('/reports', 'pages.reports')->name('reports');
 });

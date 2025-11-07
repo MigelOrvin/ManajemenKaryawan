@@ -2,68 +2,72 @@
 <html lang="id" data-theme="light">
 
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>@yield('title','Dashboard')</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>@yield('title','Dashboard') — PT.APN</title>
 
+  {{-- ASSET LOKAL --}}
   <link rel="stylesheet" href="{{ asset('assets/bootstrap/css/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/bootstrap-icons/bootstrap-icons.css') }}">
 
   <style>
-    @media (prefers-reduced-motion: no-preference) {
+    @media (prefers-reduced-motion:no-preference) {
 
       *,
       *::before,
       *::after {
-        transition:
-          background-color .5s var(--ease),
-          color .5s var(--ease),
-          border-color .5s var(--ease),
-          box-shadow .5s var(--ease),
-          filter .5s var(--ease);
+        transition: background-color .5s ease, color .5s ease, border-color .5s ease, box-shadow .5s ease, filter .5s ease;
       }
     }
 
-    /* ================== THEME TOKENS ================== */
     :root {
-      --radius: 16px;
-      --radius-lg: 22px;
+      --radius: 18px;
       --dur: 360ms;
       --ease: cubic-bezier(.2, .9, .2, 1);
-      --shadow-1: 0 10px 30px rgba(2, 6, 23, .06);
-      --shadow-2: 0 20px 60px rgba(2, 6, 23, .10);
+      --shadow-1: 0 20px 60px rgba(2, 6, 23, .12);
+      --sidebar-w: 270px;
+      --sidebar-w-collapsed: 84px;
+      --auto-bp: 1200px;
+      /* breakpoint auto-collapse untuk laptop kecil */
     }
 
+    /* === COLOR SCHEME === */
     [data-theme="light"] {
-      --bg: #f6f7fb;
-      --card: #ffffff;
-      --muted: #6b7280;
-      /* lebih kontras */
+      --bg: #edf2ff;
+      --card: rgba(255, 255, 255, .7);
       --text: #0f172a;
-      /* hitam */
-      --brand: #6aa8ff;
-      --brand-2: #a78bfa;
-      --sidebar: #0f1115;
-      --sidebar-ink: #e9eef6;
-      --sidebar-muted: #9aa3b2;
-      --glass: rgba(255, 255, 255, .06);
+      --muted: #475569;
+      --grad1: #5ca9ff;
+      --grad2: #b08efc;
+      --ring: rgba(92, 169, 255, .35);
+      --sidebar-bg: rgba(255, 255, 255, .72);
+      --sidebar-ink: #0f172a;
+      --sidebar-muted: #6b7280;
       --border: rgba(15, 23, 42, .12);
+      --footer-glass: rgba(127, 132, 156, .10);
+      --nav-active-text: #0f172a;
+      --nav-active-bg: rgba(92, 169, 255, .18);
+      --nav-hover-bg: rgba(92, 169, 255, .12);
+      --chip-bg: linear-gradient(180deg, rgba(127, 132, 156, .10), rgba(127, 132, 156, .06));
     }
 
     [data-theme="dark"] {
       --bg: #0b0e14;
-      --card: #111520;
+      --card: rgba(17, 21, 32, .75);
+      --text: #f1f5f9;
       --muted: #a3adc2;
-      /* abu muda */
-      --text: #e9eef6;
-      /* putih */
-      --brand: #7ab8ff;
-      --brand-2: #b998ff;
-      --sidebar: #080a0f;
+      --grad1: #4ba5ff9f;
+      --grad2: #3b484bff;
+      --ring: rgba(122, 184, 255, .35);
+      --sidebar-bg: rgba(17, 21, 32, .78);
       --sidebar-ink: #e9eef6;
       --sidebar-muted: #99a2b3;
-      --glass: rgba(255, 255, 255, .05);
       --border: rgba(255, 255, 255, .14);
+      --footer-glass: rgba(127, 132, 156, .12);
+      --nav-active-text: #f1f5f9;
+      --nav-active-bg: rgba(128, 234, 255, .16);
+      --nav-hover-bg: rgba(128, 234, 255, .12);
+      --chip-bg: linear-gradient(180deg, rgba(127, 132, 156, .14), rgba(127, 132, 156, .08));
     }
 
     html,
@@ -71,555 +75,960 @@
       height: 100%
     }
 
+    * {
+      box-sizing: border-box
+    }
+
     body {
+      margin: 0;
       background: var(--bg);
       color: var(--text);
-      -webkit-font-smoothing: antialiased
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
     }
 
-    /* Animasi tema yang halus, hormati preferensi aksesibilitas */
-    @media (prefers-reduced-motion: no-preference) {
-      .anim-theme {
-        transition:
-          background-color .45s var(--ease),
-          color .45s var(--ease),
-          border-color .45s var(--ease),
-          box-shadow .45s var(--ease),
-          filter .45s var(--ease);
-      }
+    .with-transition {
+      transition:
+        opacity var(--dur) var(--ease),
+        transform var(--dur) var(--ease),
+        background-color var(--dur) var(--ease),
+        color var(--dur) var(--ease),
+        border-color var(--dur) var(--ease),
+        box-shadow var(--dur) var(--ease),
+        filter var(--dur) var(--ease);
     }
 
+    /* === BACKGROUND SHAPES (ringan) === */
+    .bg-shape {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: .16;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    [data-theme="light"] .bg-shape:nth-child(1) {
+      background: var(--grad1);
+      width: 520px;
+      height: 520px;
+      top: -150px;
+      left: -140px;
+    }
+
+    [data-theme="light"] .bg-shape:nth-child(2) {
+      background: var(--grad2);
+      width: 620px;
+      height: 620px;
+      bottom: -220px;
+      right: -140px;
+    }
+
+    [data-theme="dark"] .bg-shape:nth-child(1) {
+      background: var(--grad1);
+      width: 480px;
+      height: 480px;
+      top: -110px;
+      left: -90px;
+      opacity: .11;
+    }
+
+    [data-theme="dark"] .bg-shape:nth-child(2) {
+      background: var(--grad2);
+      width: 600px;
+      height: 600px;
+      bottom: -180px;
+      right: -110px;
+      opacity: .13;
+    }
+
+    /* ===== APP WRAPPER ===== */
     .app {
-      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+      height: 100vh;
       display: flex;
-      gap: 14px;
-      padding: 14px
+      min-width: 0;
     }
 
-    /* ================== SIDEBAR ================== */
+    /* ===== SIDEBAR ===== */
     .sidebar {
-      width: 290px;
-      flex: 0 0 290px;
-      position: sticky;
-      top: 14px;
-      height: calc(100vh - 28px);
-      background: linear-gradient(180deg, var(--sidebar) 0%, #111623 100%);
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      max-width: var(--sidebar-w);
+      height: 100%;
+      background: var(--sidebar-bg);
+      backdrop-filter: blur(14px) saturate(1.12);
+      border-right: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(2, 6, 23, .06);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      transition: width var(--dur) var(--ease), max-width var(--dur) var(--ease);
+      z-index: 60;
+      will-change: width;
+    }
+
+    /* Collapsed (manual & auto) */
+    .sidebar.collapsed,
+    .sidebar.auto-collapsed {
+      width: var(--sidebar-w-collapsed);
+      min-width: var(--sidebar-w-collapsed);
+      max-width: var(--sidebar-w-collapsed);
+    }
+
+    /* TOGGLE BTN (kontras light mode + macOS hover) */
+    .toggle-btn {
+      position: absolute;
+      top: 50%;
+      right: -15px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px) saturate(1.1);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
       color: var(--sidebar-ink);
-      padding: 18px;
-      border-radius: var(--radius-lg);
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .04);
-      overflow-y: auto;
+      transition: all var(--dur) cubic-bezier(.4, 0, .2, 1);
+      z-index: 100;
+      transform: translateY(-50%);
+      will-change: transform, background-color, color;
+    }
+
+    [data-theme="light"] .toggle-btn {
+      background: #fff;
+      border-color: #cbd5e1;
+      box-shadow: 0 8px 22px rgba(2, 6, 23, .08);
+    }
+
+    .toggle-btn.with-transition:hover {
+      transform: translateY(-50%) scale(1.06);
+      filter: brightness(1.02);
+    }
+
+    .toggle-btn:hover {
+      background: linear-gradient(135deg, var(--grad1), var(--grad2));
+      color: #fff;
+      box-shadow: 0 8px 22px rgba(92, 169, 255, .25);
     }
 
     .brand {
+      padding: 16px 18px;
       display: flex;
       align-items: center;
-      gap: .7rem;
+      gap: 10px;
+      color: var(--sidebar-ink);
       font-weight: 800;
       letter-spacing: .2px;
-      color: #fff;
-      margin-bottom: 10px
+      border-bottom: 1px solid var(--border);
     }
 
     .brand i {
-      color: var(--brand)
+      background: linear-gradient(135deg, var(--grad1), var(--grad2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-size: 1.25rem;
     }
 
-    .profile-mini {
+    .sidebar.collapsed .brand,
+    .sidebar.auto-collapsed .brand {
+      justify-content: center;
+      gap: 0;
+    }
+
+    .sidebar.collapsed .brand i,
+    .sidebar.auto-collapsed .brand i {
+      margin: 0;
+    }
+
+    .sidebar.collapsed .toggle-btn i,
+    .sidebar.auto-collapsed .toggle-btn i {
+      transform: rotate(3deg);
+      transition: transform 1s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    .side-accent {
+      background: linear-gradient(135deg, var(--grad1), var(--grad2));
+      color: #fff;
+      padding: 18px 18px;
+      font-weight: 800;
+      letter-spacing: .25px;
+      border-bottom: 1px solid rgba(255, 255, 255, .12);
+      text-shadow: 0 1px 1px rgba(0, 0, 0, .25);
+      max-height: 160px;
+      transition: max-height var(--dur) var(--ease), opacity var(--dur) var(--ease), padding var(--dur) var(--ease), margin var(--dur) var(--ease), border-color var(--dur) var(--ease);
+      will-change: max-height, opacity;
+    }
+
+    .side-widget {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, .08);
+      color: var(--sidebar-ink);
+      max-height: 300px;
+      transition: max-height var(--dur) var(--ease), opacity var(--dur) var(--ease), padding var(--dur) var(--ease), margin var(--dur) var(--ease), border-color var(--dur) var(--ease);
+      will-change: max-height, opacity;
+    }
+
+    .pill {
+      padding: .35rem .6rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--grad1), var(--grad2));
+      border: none;
+      color: #fff;
+      font-weight: 700;
+      font-size: .9rem;
+    }
+
+    .quick-stats {
+      margin-top: 12px;
+      display: grid;
+      gap: 8px;
+      grid-template-columns: 1fr;
+    }
+
+    .chip {
       display: flex;
       align-items: center;
-      gap: .8rem;
-      padding: .9rem;
-      border-radius: 16px;
-      background: var(--glass);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, .06);
-      margin-bottom: .4rem;
+      justify-content: space-between;
+      gap: 10px;
+      padding: .45rem .65rem;
+      border-radius: 12px;
+      background: var(--chip-bg);
+      border: 1px solid rgba(255, 255, 255, .08);
+      color: var(--sidebar-ink);
+      font-size: .92rem;
+      height: 36px;
     }
 
-    .avatar {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--brand), var(--brand-2));
-      box-shadow: 0 0 0 3px rgba(106, 168, 255, .28)
+    .chip i {
+      font-size: 1.05rem;
+      opacity: .9;
+      color: var(--sidebar-ink);
     }
 
-    .profile-mini small {
+    .chip span {
       color: var(--sidebar-muted);
-      font-weight: 600
+      font-weight: 700;
+      letter-spacing: .2px;
     }
 
-    .nav-title {
-      margin: 14px 6px 8px;
-      color: var(--sidebar-muted);
-      font-size: .75rem;
-      text-transform: uppercase;
-      letter-spacing: .08em;
+    .chip b {
+      color: var(--sidebar-ink);
       font-weight: 800;
     }
 
-    .snav .nav-link {
-      color: rgba(255, 255, 255, .92);
-      border-radius: 14px;
-      padding: .66rem .8rem .66rem 2.6rem;
+    .nav-title {
+      padding: 12px 18px 6px;
+      color: var(--sidebar-muted);
+      font-weight: 700;
+      letter-spacing: .18px;
+      text-transform: uppercase;
+      font-size: .78rem;
+    }
+
+    .nav {
+      flex: 1;
+      overflow: auto;
+      padding: 10px 0 8px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: .56rem 1rem;
+      margin: 0 10px;
+      border-radius: 10px;
+      color: var(--sidebar-ink);
+      font-weight: 700;
       position: relative;
-      overflow: hidden;
-      transition: transform var(--dur) var(--ease), background var(--dur) var(--ease), color var(--dur) var(--ease);
+      white-space: nowrap;
+      transition: background-color var(--dur) var(--ease), transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease);
+      will-change: background-color, transform, opacity;
     }
 
-    .snav .nav-link i.bi {
-      position: absolute;
-      left: .9rem;
-      top: 50%;
-      transform: translateY(-50%);
-      opacity: .9;
-      font-size: 1.05rem
+    .nav-link i {
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      font-size: 1.08rem;
+      border-radius: 12px;
+      transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), filter var(--dur) var(--ease);
     }
 
-    .snav .nav-link::before {
+    .nav-link.with-transition:hover {
+      background: var(--nav-hover-bg);
+      transform: translateX(4px);
+      box-shadow: 0 0 10px rgba(92, 169, 255, .15);
+    }
+
+    .nav-link.with-transition:hover i {
+      background: linear-gradient(135deg, var(--grad1), var(--grad2));
+      color: #fff;
+      filter: drop-shadow(0 6px 12px rgba(92, 169, 255, .22));
+    }
+
+    .nav-link.active {
+      background: var(--nav-active-bg);
+      color: var(--nav-active-text);
+      box-shadow: 0 0 12px rgba(92, 169, 255, .14);
+    }
+
+    .nav-link.active i {
+      background: linear-gradient(135deg, var(--grad1), var(--grad2));
+      color: #fff;
+      filter: drop-shadow(0 6px 12px rgba(92, 169, 255, .22));
+    }
+
+    .nav-link.active::before {
       content: '';
       position: absolute;
-      left: .6rem;
-      top: 10px;
-      bottom: 10px;
+      left: 0;
+      top: 8px;
+      bottom: 8px;
       width: 3px;
-      border-radius: 2px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, var(--grad1), var(--grad2));
+      box-shadow: 0 0 8px rgba(106, 168, 255, .35);
+    }
+
+    /* Label text smooth hide */
+    .text-label {
+      transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), width var(--dur) var(--ease);
+      will-change: opacity, transform, width;
+    }
+
+    .sidebar.collapsed .text-label,
+    .sidebar.auto-collapsed .text-label {
+      opacity: 0;
+      transform: translateX(-6px);
+      width: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* Sembunyikan section atas saat collapsed/auto */
+    .sidebar.collapsed .side-accent,
+    .sidebar.collapsed .side-widget,
+    .sidebar.auto-collapsed .side-accent,
+    .sidebar.auto-collapsed .side-widget {
+      max-height: 0;
+      opacity: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .sidebar.collapsed .nav-link,
+    .sidebar.auto-collapsed .nav-link {
+      justify-content: center;
+      padding: .56rem 0;
+      margin: 0 8px;
+    }
+
+    .sidebar.collapsed .nav-link i,
+    .sidebar.auto-collapsed .nav-link i {
+      margin: 0;
+    }
+
+    .sidebar.collapsed .btn-circle,
+    .sidebar.auto-collapsed .btn-circle {
+      width: 44px;
+      height: 44px;
+    }
+
+    /* ===== SIDEBAR FOOTER ===== */
+    .sidebar-footer {
+      margin: 8px 10px 12px;
+      padding: 10px;
+      border-top: 1px solid var(--border);
+      background: linear-gradient(180deg, var(--footer-glass), transparent);
+      border-radius: 14px;
+      transition: padding var(--dur) var(--ease), margin var(--dur) var(--ease), background var(--dur) var(--ease), border-color var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+      will-change: opacity, transform;
+    }
+
+    .footer-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Collapsed/auto: ikon vertikal & konsisten 44x44 */
+    .sidebar.collapsed .sidebar-footer,
+    .sidebar.auto-collapsed .sidebar-footer {
+      margin: 10px 8px 12px;
+      padding: 8px;
       background: transparent;
-      transition: transform var(--dur) var(--ease), background var(--dur) var(--ease);
-      transform: scaleY(.8);
     }
 
-    .snav .nav-link:hover {
-      transform: translateX(6px);
-      background: rgba(255, 255, 255, .06);
-      color: var(--brand)
+    .sidebar.collapsed .footer-row,
+    .sidebar.auto-collapsed .footer-row {
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
     }
 
-    .snav .nav-link.active {
-      background: linear-gradient(90deg, rgba(106, 168, 255, .15), rgba(167, 139, 250, .10));
-      color: var(--brand);
-      font-weight: 600;
-      transform: translateX(6px);
+    .btn-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, .12);
+      background: linear-gradient(135deg, rgba(127, 132, 156, .10), rgba(127, 132, 156, .06));
+      color: var(--sidebar-ink);
+      text-decoration: none;
+      transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
+      will-change: background-color, color, box-shadow;
     }
 
-    .snav .nav-link.active::before {
-      background: var(--brand);
-      transform: scaleY(1);
-      box-shadow: 0 0 10px rgba(106, 168, 255, .55);
+    .btn-circle.with-transition:hover {
+      background: linear-gradient(135deg, var(--grad1), var(--grad2));
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(92, 169, 255, .22);
     }
 
+    .btn-logout {
+      color: #ff5a5a;
+      border-color: rgba(255, 90, 90, .35);
+    }
 
-    /* ================== MAIN ================== */
+    .btn-logout.with-transition:hover {
+      color: #fff;
+      filter: saturate(1.1);
+    }
+
+    .toggle-theme {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: .5rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, .12);
+      background: linear-gradient(135deg, rgba(127, 132, 156, .10), rgba(127, 132, 156, .06));
+      color: var(--sidebar-ink);
+      cursor: pointer;
+      transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+    }
+
+    .toggle-theme .icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--grad1), var(--grad2));
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+      transition: transform var(--dur) var(--ease);
+      will-change: transform;
+    }
+
+    .toggle-theme .sun {
+      transform: rotate(0deg);
+      opacity: 1;
+    }
+
+    .toggle-theme .moon {
+      position: absolute;
+      opacity: 0;
+      transform: rotate(-45deg);
+    }
+
+    [data-theme="dark"] .toggle-theme .sun {
+      opacity: 0;
+      transform: rotate(45deg);
+    }
+
+    [data-theme="dark"] .toggle-theme .moon {
+      opacity: 1;
+      transform: rotate(0deg);
+    }
+
+    /* Collapsed: jadikan toggle-theme konsisten 44x44 dan icon-only */
+    .sidebar.collapsed .toggle-theme,
+    .sidebar.auto-collapsed .toggle-theme {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      width: auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0 auto;
+    }
+
+    .sidebar.collapsed .toggle-theme .icon,
+    .sidebar.auto-collapsed .toggle-theme .icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      margin: 0 auto;  
+    }
+
+    .sidebar.collapsed .toggle-theme .text-label,
+    .sidebar.auto-collapsed .toggle-theme .text-label {
+      display: none;
+    }
+
+    /* ==== MAIN AREA ==== */
     .main {
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 14px
+      min-width: 0;
+      height: 100%;
     }
 
-    .topbar {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      background: var(--card);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-1);
-      position: sticky;
-      top: 14px;
-      z-index: 30;
-      border: 1px solid var(--border)
+    .main-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      position: relative;
     }
 
-    .search {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 12px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, rgba(127, 132, 156, .08), rgba(127, 132, 156, .06));
-      border: 1px solid var(--border);
-      width: 320px;
-      max-width: 42vw;
-      color: var(--text);
+    .content {
+      padding: 24px;
+      min-width: 0;
     }
 
-    .search input {
-      border: 0;
-      outline: 0;
-      background: transparent;
-      width: 100%;
-      color: var(--text)
+    .content.with-transition {
+      transition: opacity .35s ease, transform .35s ease;
     }
 
-    .toolbar {
-      margin-left: auto;
-      display: flex;
-      align-items: center;
-      gap: 8px
-    }
-
-    /* Profile dropdown aesthetic */
-    .btn-ghost {
-      border-radius: 999px;
-      padding: .45rem .7rem;
-      border: 1px solid var(--border);
-      background: linear-gradient(180deg, rgba(127, 132, 156, .10), rgba(127, 132, 156, .06));
-      display: inline-flex;
-      align-items: center;
-      gap: .6rem;
-      color: var(--text);
-    }
-
-    .btn-ghost:hover {
-      filter: brightness(1.05)
-    }
-
-    .avatar-sm {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--brand), var(--brand-2));
-      box-shadow: 0 0 0 2px rgba(106, 168, 255, .28)
-    }
-
-    .dropdown-menu {
-      border-radius: 16px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      box-shadow: var(--shadow-2);
-      padding: 8px;
-      color: var(--text);
-    }
-
-    .dropdown-item {
-      border-radius: 12px;
-      padding: .55rem .7rem;
-      color: var(--text)
-    }
-
-    .dropdown-item:hover {
-      background: rgba(127, 132, 156, .12)
-    }
-
-    .dropdown-header {
-      color: var(--muted)
-    }
-
-    /* Content + transitions */
-    .page {
-      background: var(--card);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-1);
-      padding: 16px;
-      min-height: 60vh;
-      border: 1px solid var(--border)
-    }
-
-    .page-enter {
+    .page-transition .content {
       opacity: 0;
-      transform: translateY(8px) scale(.995)
+      transform: translateY(12px);
     }
 
-    .page-enter-active {
-      opacity: 1;
-      transform: none;
-      transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease)
+    /* ==== ACCESSIBILITY ==== */
+    .nav-link:focus-visible,
+    .toggle-btn:focus-visible,
+    .btn-circle:focus-visible,
+    .toggle-theme:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(92, 169, 255, .15);
     }
 
-    /* Offcanvas (mobile) */
-    @media (max-width:991.98px) {
-      .sidebar {
-        display: none
+    /* ====== FINDER-STYLE OVERLAP ANIMATION ====== */
+    @keyframes fadeScale {
+      0% {
+        opacity: 0;
+        transform: translateY(2px) scale(.985);
       }
 
-      .app {
-        padding: 10px
-      }
-
-      .search {
-        display: none
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
       }
     }
 
-    /* ======= Lock Screen (UI only) ======= */
-    .lock-hero {
-      background: radial-gradient(1200px 500px at 10% 10%, rgba(106, 168, 255, .15), transparent 60%),
-        radial-gradient(1000px 400px at 90% 90%, rgba(167, 139, 250, .14), transparent 60%),
-        var(--card);
-      min-height: 60vh;
-      border-radius: var(--radius-lg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: var(--shadow-2);
-      border: 1px solid var(--border);
-      color: var(--text);
+    /* Saat expand (manual) kita menambahkan class .exp-in pada sidebar, semua bagian “masuk” serentak */
+    .sidebar.exp-in .brand,
+    .sidebar.exp-in .side-accent,
+    .sidebar.exp-in .side-widget,
+    .sidebar.exp-in .nav-title,
+    .sidebar.exp-in .nav-link,
+    .sidebar.exp-in .sidebar-footer {
+      animation: fadeScale 440ms cubic-bezier(.25, .8, .25, 1) both;
+      animation-delay: 60ms;
     }
 
-    /* Utility agar warna sekunder ikut tema */
-    .text-secondary {
-      color: var(--muted) !important
+    /* ==== PREFER REDUCED MOTION ==== */
+    @media (prefers-reduced-motion:reduce) {
+
+      .with-transition,
+      .content.with-transition,
+      .nav-link.with-transition:hover,
+      .chip.with-transition:hover {
+        transition: none !important;
+      }
+
+      .page-transition .content {
+        transform: none;
+      }
+
+      .sidebar.exp-in .brand,
+      .sidebar.exp-in .side-accent,
+      .sidebar.exp-in .side-widget,
+      .sidebar.exp-in .nav-title,
+      .sidebar.exp-in .nav-link,
+      .sidebar.exp-in .sidebar-footer {
+        animation: none !important;
+      }
     }
   </style>
-  @stack('head')
 </head>
 
-<body class="anim-theme">
-  <div class="app">
-    <!-- ================== SIDEBAR ================== -->
-    <aside class="sidebar anim-theme d-none d-lg-block">
-      <div class="brand"><i class="bi bi-stars"></i><span>Manajemen Karyawan</span></div>
+<body>
 
-      <div class="profile-mini mb-1 anim-theme">
-        <div class="avatar"></div>
-        <div>
-          <div class="fw-bold">Hi, {{ session('admin_name') ?? 'User' }}</div>
-          <small>Online • Now</small>
+  <!-- Background shapes -->
+  <div class="bg-shape"></div>
+  <div class="bg-shape"></div>
+
+  <div class="app">
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar with-transition" id="sidebar" aria-label="Sidebar Navigasi" aria-expanded="true">
+      <button class="toggle-btn with-transition" id="sidebarToggle" type="button"
+        aria-label="Perkecil/Perbesar Sidebar" aria-controls="sidebar" aria-expanded="true">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+
+      <div class="brand">
+        <i class="bi bi-stars"></i>
+        <span class="text-label">Manajemen Karyawan</span>
+      </div>
+
+      <div class="side-accent">
+        <div class="h6 mb-0">Manajemen PT.APN</div>
+        <small class="opacity-75">Dashboard</small>
+      </div>
+
+      <div class="side-widget" id="activityWidget">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div id="greet" class="fw-bold"></div>
+            <div class="small" style="color:var(--muted)" id="todayDate"></div>
+          </div>
+          <div class="pill" id="clockNow" aria-live="polite" aria-label="Jam saat ini">00:00</div>
+        </div>
+        <div class="quick-stats">
+          <div class="chip with-transition"><i class="bi bi-people"></i><span>Karyawan</span><b>42</b></div>
+          <div class="chip with-transition"><i class="bi bi-upload"></i><span>Import</span><b>1 Jam</b></div>
         </div>
       </div>
 
-      <div class="nav-title">Menu</div>
-      <nav class="nav flex-column snav">
-        <a class="nav-link {{ request()->routeIs('dashboard') ? 'active':'' }}" href="{{ route('dashboard') }}"><i class="bi bi-speedometer2"></i> Dashboard</a>
-        <a class="nav-link {{ request()->routeIs('import.*') ? 'active':'' }}" href="{{ route('import.form') }}"><i class="bi bi-file-earmark-arrow-up"></i> Import</a>
-        <a class="nav-link {{ request()->routeIs('absen.index') ? 'active':'' }}" href="{{ route('absen.index') }}"><i class="bi bi-people"></i> Karyawan</a>
-        <a class="nav-link {{ request()->routeIs('reports') ? 'active':'' }}" href="{{ route('reports') }}"><i class="bi bi-bar-chart"></i> Laporan</a>
+      <div class="nav-title"><span class="text-label">Menu</span></div>
 
+      <nav class="nav flex-column snav" role="navigation" id="mainNav">
+        <a class="nav-link with-transition {{ request()->routeIs('dashboard') ? 'active':'' }}"
+          href="{{ route('dashboard') }}" data-title="Dashboard">
+          <i class="bi bi-speedometer2"></i> <span class="text-label">Dashboard</span>
+        </a>
+        <a class="nav-link with-transition {{ request()->routeIs('import.*') ? 'active':'' }}"
+          href="{{ route('import.form') }}" data-title="Import">
+          <i class="bi bi-file-earmark-arrow-up"></i> <span class="text-label">Import</span>
+        </a>
+        <a class="nav-link with-transition {{ request()->routeIs('absen.index') ? 'active':'' }}"
+          href="{{ route('absen.index') }}" data-title="Karyawan">
+          <i class="bi bi-people"></i> <span class="text-label">Karyawan</span>
+        </a>
+        <a class="nav-link with-transition {{ request()->routeIs('reports') ? 'active':'' }}"
+          href="{{ route('reports') }}" data-title="Laporan">
+          <i class="bi bi-file-earmark-text"></i> <span class="text-label">Laporan</span>
+        </a>
       </nav>
 
-      <div class="mt-3 small" style="color:var(--sidebar-muted)">© {{ date('Y') }} • v{{ app()->version() }}</div>
-    </aside>
-
-    <!-- ================== MAIN ================== -->
-    <section class="main">
-      {{-- TOPBAR --}}
-      <div class="topbar anim-theme">
-        {{-- Mobile: sidebar button --}}
-        <button class="btn btn-outline-secondary d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#ocSidebar">
-          <i class="bi bi-list"></i>
+      <div class="sidebar-footer">
+        <button class="toggle-theme with-transition" id="themeToggle" type="button" title="Ganti Tema" aria-label="Ganti Tema">
+          <div class="icon">
+            <i class="bi bi-sun-fill sun" aria-hidden="true"></i>
+            <i class="bi bi-moon-stars-fill moon" aria-hidden="true"></i>
+          </div>
+          <div class="text-label">
+            <div class="footer-label">Ganti Tema</div>
+          </div>
         </button>
 
-        {{-- Search --}}
-        <div class="search anim-theme d-none d-md-flex">
-          <i class="bi bi-search" style="opacity:.8"></i>
-          <input type="text" placeholder="Cari apa saja…">
-          <kbd class="text-secondary">/</kbd>
-        </div>
-
-        <div class="toolbar">
-          {{-- Theme toggle --}}
-          <button id="themeToggle" class="btn btn-ghost anim-theme" type="button" aria-label="Toggle theme">
-            <i class="bi bi-sun-fill" id="icon-sun"></i>
-            <i class="bi bi-moon-stars" id="icon-moon" style="display:none"></i>
-            <span class="d-none d-xl-inline">Theme</span>
-          </button>
-
-          {{-- Profile dropdown (kanan atas) --}}
-          <div class="dropdown">
-            <button class="btn btn-ghost anim-theme dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-              <div class="avatar-sm"></div>
-              <span class="fw-semibold d-none d-md-inline">{{ session('admin_name') ?? 'Profile' }}</span>
+        <div class="footer-row mt-2">
+          <a class="btn-circle with-transition" href="#" title="Kunci Layar" aria-label="Kunci Layar">
+            <i class="bi bi-lock-fill"></i>
+          </a>
+          <form id="logoutForm" action="{{ route('logout') }}" method="POST" class="m-0 p-0">
+            @csrf
+            <button type="submit" class="btn-circle btn-logout with-transition" title="Keluar" aria-label="Keluar">
+              <i class="bi bi-box-arrow-right"></i>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end anim-theme">
-              <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#lockModal"><i class="bi bi-lock"></i> Lock Screen</a></li>
-              <li>
-                <hr class="dropdown-divider">
-              </li>
-              <li>
-                <a class="dropdown-item text-danger" href="#" id="btnLogout">
-                  <i class="bi bi-box-arrow-right"></i> Logout
-                </a>
-                <form id="logoutForm" method="POST" action="{{ route('logout') }}" class="d-none">@csrf</form>
-              </li>
-            </ul>
-          </div>
+          </form>
         </div>
       </div>
+    </aside>
 
-      {{-- PAGE (container untuk PJAX) --}}
-      <div id="pageRoot" class="page page-enter anim-theme">
-        @yield('content')
-      </div>
-    </section>
-  </div>
-
-  {{-- ============== OFFCANVAS (MOBILE SIDEBAR) ============== --}}
-  <div class="offcanvas offcanvas-start" tabindex="-1" id="ocSidebar">
-    <div class="offcanvas-header">
-      <h5 class="offcanvas-title">Menu</h5>
-      <button class="btn-close" data-bs-dismiss="offcanvas"></button>
-    </div>
-    <div class="offcanvas-body">
-      <div class="d-flex align-items-center gap-2 mb-3">
-        <div class="avatar-sm"></div>
-        <div>
-          <div class="fw-bold">{{ session('admin_name') ?? 'User' }}</div>
-          <small class="text-secondary">Online</small>
+    <!-- ===== MAIN AREA ===== -->
+    <main class="main">
+      <div class="main-scroll" id="mainScroll">
+        <div class="content with-transition" id="pageContent">
+          @yield('content')
         </div>
       </div>
-      <hr>
-      <nav class="nav flex-column">
-        <a class="nav-link" href="{{ route('dashboard') }}"><i class="bi bi-speedometer2 me-1"></i> Dashboard</a>
-        <a class="nav-link" href="{{ route('import.form') }}"><i class="bi bi-file-earmark-arrow-up me-1"></i> Import</a>
-        <a class="nav-link" href="{{ route('absen.index') }}"><i class="bi bi-people me-1"></i> Karyawan</a>
-        <a class="nav-link" href="{{ route('reports') }}"><i class="bi bi-bar-chart me-1"></i> Laporan</a>
-        <a class="nav-link" href="#"><i class="bi bi-gear me-1"></i> Pengaturan</a>
-      </nav>
-    </div>
+    </main>
   </div>
 
-  {{-- ============== LOCK MODAL (UI ONLY) ============== --}}
-  <div class="modal fade" id="lockModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-fullscreen">
-      <div class="modal-content border-0 anim-theme">
-        <div class="modal-body p-0">
-          <div class="lock-hero anim-theme">
-            <div class="text-center" style="max-width:440px">
-              <div class="display-6 mb-2"><i class="bi bi-shield-lock"></i> Screen Locked</div>
-              <p class="text-secondary mb-4">UI saja. Nanti bisa dihubungkan ke route Lock/reauth.</p>
-              <div class="input-group mb-3">
-                <span class="input-group-text"><i class="bi bi-key"></i></span>
-                <input type="password" class="form-control" placeholder="Masukkan password (dummy)" />
-              </div>
-              <button class="btn btn-primary px-4" data-bs-dismiss="modal"><i class="bi bi-unlock"></i> Unlock</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
+  {{-- ASSET LOKAL --}}
   <script src="{{ asset('assets/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+
   <script>
+    // === Theme Sync ===
     (function() {
       const html = document.documentElement;
-      const page = document.getElementById('pageRoot');
-      const themeBtn = document.getElementById('themeToggle');
-      const iconSun = document.getElementById('icon-sun');
-      const iconMoon = document.getElementById('icon-moon');
-      const logoutBtn = document.getElementById('btnLogout');
-
-      /* ===== theme persist ===== */
-      function applyTheme(t) {
-        html.setAttribute('data-theme', t);
-        const dark = t === 'dark';
-        iconSun.style.display = dark ? 'none' : '';
-        iconMoon.style.display = dark ? '' : 'none';
-        localStorage.setItem('theme', t);
-      }
       const saved = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      applyTheme(saved);
-      themeBtn.addEventListener('click', () => applyTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+      html.setAttribute('data-theme', saved);
+    })();
 
-      /* ===== logout submit ===== */
-      logoutBtn?.addEventListener('click', (e) => {
-        e.preventDefault();
-        document.getElementById('logoutForm').submit();
+    // === Tooltip hanya saat COLLAPSED (manual/auto) ===
+    (function() {
+      const nav = document.getElementById('mainNav');
+      let tips = [];
+
+      function enableTooltips() {
+        disableTooltips();
+        tips = [...nav.querySelectorAll('.nav-link')].map(el => new bootstrap.Tooltip(el, {
+          title: el.dataset.title || el.textContent.trim(),
+          placement: 'right'
+        }));
+      }
+
+      function disableTooltips() {
+        tips.forEach(t => t.dispose());
+        tips = [];
+      }
+      window.__tooltipCtrl = {
+        enableTooltips,
+        disableTooltips
+      };
+    })();
+
+    // === Sidebar Collapse (manual) + Auto-Collapse (laptop kecil) + Finder-style expand ===
+    (function() {
+      const AUTO_BP = 1200; // px
+      const sidebar = document.getElementById('sidebar');
+      const toggleBtn = document.getElementById('sidebarToggle');
+      const icon = toggleBtn?.querySelector('i');
+
+      function effectiveCollapsed() {
+        return sidebar.classList.contains('collapsed') || sidebar.classList.contains('auto-collapsed');
+      }
+
+      function setAria() {
+        const ec = effectiveCollapsed();
+        toggleBtn?.setAttribute('aria-expanded', (!ec).toString());
+        sidebar?.setAttribute('aria-expanded', (!ec).toString());
+      }
+
+      // Restore manual collapsed
+      const saved = localStorage.getItem('sidebar-collapsed');
+      if (saved === '1') sidebar.classList.add('collapsed');
+
+      // Auto-collapse based on width
+      function syncAutoCollapse() {
+        if (window.innerWidth < AUTO_BP) sidebar.classList.add('auto-collapsed');
+        else sidebar.classList.remove('auto-collapsed');
+
+        if (effectiveCollapsed()) {
+          icon?.classList.replace('bi-chevron-left', 'bi-chevron-right');
+          window.__tooltipCtrl?.enableTooltips();
+        } else {
+          icon?.classList.replace('bi-chevron-right', 'bi-chevron-left');
+          window.__tooltipCtrl?.disableTooltips();
+        }
+        setAria();
+      }
+
+      // Initial sync + on resize
+      syncAutoCollapse();
+      window.addEventListener('resize', syncAutoCollapse);
+
+      // Manual toggle
+      toggleBtn?.addEventListener('click', () => {
+        const wasCollapsed = effectiveCollapsed();
+        sidebar.classList.toggle('collapsed');
+
+        const nowCollapsed = effectiveCollapsed();
+        if (nowCollapsed) {
+          icon?.classList.replace('bi-chevron-left', 'bi-chevron-right');
+          localStorage.setItem('sidebar-collapsed', '1');
+          window.__tooltipCtrl?.enableTooltips();
+        } else {
+          icon?.classList.replace('bi-chevron-right', 'bi-chevron-left');
+          localStorage.removeItem('sidebar-collapsed');
+          window.__tooltipCtrl?.disableTooltips();
+
+          // ===== Finder-style overlap animation (fade + small scale) =====
+          // cukup tambahkan class .exp-in → CSS yang handle animasinya serentak
+          sidebar.classList.add('exp-in');
+          // Lepas class setelah animasi selesai
+          setTimeout(() => sidebar.classList.remove('exp-in'), 540); // 280ms + buffer
+        }
+        setAria();
       });
 
+      setAria();
+    })();
 
+    // === Theme Toggle (ringan) ===
+    (function() {
+      const btn = document.getElementById('themeToggle');
+      btn?.addEventListener('click', () => {
+        const html = document.documentElement;
+        const now = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', now);
+        localStorage.setItem('theme', now);
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        btn.querySelector('.icon')?.animate(
+          [{
+            transform: 'scale(1)'
+          }, {
+            transform: 'scale(1.08)'
+          }, {
+            transform: 'scale(1)'
+          }], {
+            duration: 320,
+            easing: 'cubic-bezier(.2,.9,.2,1)'
+          }
+        );
+      });
+    })();
 
+    // === Activity (greeting + tanggal + jam) ===
+    (function() {
+      const elClock = document.getElementById('clockNow');
+      const elDate = document.getElementById('todayDate');
+      const elGreet = document.getElementById('greet');
 
-      /* ===== mini PJAX: fade/slide antar halaman ===== */
-      async function loadUrl(href) {
+      function update() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        if (elClock) elClock.textContent = `${hh}:${mm}`;
+        if (elDate) elDate.textContent = now.toLocaleDateString('id-ID', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+        if (elGreet) {
+          const h = now.getHours();
+          elGreet.textContent = h < 12 ? 'Selamat Pagi 🌤️' : h < 17 ? 'Selamat Siang ☀️' : h < 20 ? 'Selamat Sore 🌇' : 'Selamat Malam 🌙';
+        }
+      }
+      update();
+      setInterval(update, 60_000);
+    })();
+
+    // === Smooth Page Transition OFFLINE (SPA-lite) ===
+    (function() {
+      const content = document.getElementById('pageContent');
+      const scroller = document.getElementById('mainScroll');
+      const navLinks = document.querySelectorAll('.nav-link');
+      const logoutForm = document.getElementById('logoutForm');
+
+      function isSameOrigin(url) {
         try {
-          const resp = await fetch(href, {
-            headers: {
-              'X-Requested-With': 'XMLHttpRequest'
-            }
-          });
-          if (!resp.ok) return location.assign(href);
-          const htmlText = await resp.text();
-          const doc = new DOMParser().parseFromString(htmlText, 'text/html');
-          const newPage = doc.querySelector('#pageRoot');
-          if (!newPage) {
-            location.assign(href);
-            return;
-          }
-
-          // leave animation
-          page.classList.remove('page-enter', 'page-enter-active');
-          page.style.willChange = 'opacity, transform';
-          page.style.transition = 'transform var(--dur) var(--ease), opacity var(--dur) var(--ease)';
-          page.style.opacity = '0';
-          page.style.transform = 'translateY(-8px) scale(.995)';
-
-          setTimeout(() => {
-            page.innerHTML = newPage.innerHTML;
-            document.title = doc.querySelector('title')?.textContent ?? document.title;
-
-            // enter
-            requestAnimationFrame(() => {
-              page.style.opacity = '1';
-              page.style.transform = 'none';
-              setTimeout(() => {
-                page.style.willChange = '';
-                page.style.transition = '';
-              }, 420);
-            });
-            history.pushState({}, document.title, href);
-            attachNav(); // re-bind
-            updateActiveLink();
-          }, 220);
+          const u = new URL(url, location.href);
+          return u.origin === location.origin;
         } catch (e) {
-          location.assign(href);
+          return false;
         }
       }
 
-
-      function intercept(e) {
-        const a = e.currentTarget;
-        const href = a.getAttribute('href') || '#';
-        if (!href || href.startsWith('#') || a.target === '_blank') return;
-        e.preventDefault();
-        loadUrl(href);
-        const oc = document.getElementById('ocSidebar');
-        if (oc) {
-          bootstrap.Offcanvas.getInstance(oc)?.hide();
-        }
-      }
-
-      function attachNav() {
-        document.querySelectorAll('.snav .nav-link, .offcanvas-body .nav-link').forEach(a => {
-          a.removeEventListener('click', intercept);
-          a.addEventListener('click', intercept);
+      function setActiveNav(pathname) {
+        navLinks.forEach(a => {
+          const aURL = new URL(a.href, location.href);
+          if (aURL.pathname === pathname) a.classList.add('active');
+          else a.classList.remove('active');
         });
       }
 
-      function updateActiveLink() {
-        const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
-        document.querySelectorAll('.snav .nav-link, .offcanvas-body .nav-link').forEach(a => {
-          a.classList.remove('active');
-          const raw = a.getAttribute('href');
-          if (!raw) return;
-          // ambil pathname dari link (handle absolute/relative)
-          const linkPath = new URL(raw, location.href).pathname.replace(/\/+$/, '') || '/';
-          if (currentPath === linkPath) {
-            a.classList.add('active');
-            a.setAttribute('aria-current', 'page'); // aksesibilitas
-          } else {
-            a.removeAttribute('aria-current');
+      async function loadPage(url, push = true) {
+        // animasi keluar
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          content.style.opacity = '0';
+          content.style.transform = 'translateY(10px)';
+        }
+        const res = await fetch(url, {
+          headers: {
+            'X-Requested-With': 'fetch'
           }
         });
+        const html = await res.text();
+
+        // parse dan ambil .content baru
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const newContent = doc.querySelector('#pageContent') || doc.querySelector('.content') || doc.body;
+
+        content.innerHTML = newContent.innerHTML;
+
+        // scroll ke atas
+        scroller.scrollTo({
+          top: 0,
+          left: 0,
+          behavior: 'instant' in scroller ? 'instant' : 'auto'
+        });
+
+        // update active nav
+        const dest = new URL(url, location.href);
+        setActiveNav(dest.pathname);
+
+        // animasi masuk
+        requestAnimationFrame(() => {
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            content.style.transform = 'translateY(0)';
+            content.style.opacity = '1';
+          } else {
+            content.style.opacity = '1';
+          }
+        });
+
+        // update riwayat
+        if (push) history.pushState({
+          url: dest.href
+        }, '', dest.href);
+        document.dispatchEvent(new CustomEvent('spa:page-loaded', {
+          detail: {
+            url: dest.href
+          }
+        }));
       }
 
+      // intercept klik nav
+      document.getElementById('mainNav')?.addEventListener('click', (e) => {
+        const a = e.target.closest('a.nav-link');
+        if (!a) return;
+        if (a.hasAttribute('download') || a.target === '_blank') return;
+        const href = a.getAttribute('href');
+        if (!href || href.startsWith('#')) return;
+        if (!isSameOrigin(href)) return;
+        e.preventDefault();
+        loadPage(href, true);
+      });
 
-      attachNav();
-      updateActiveLink();
-      window.addEventListener('popstate', () => loadUrl(location.href));
+      // biarkan logout POST berjalan normal (tidak di-intercept)
+      logoutForm?.addEventListener('submit', () => {
+        /* no-op */
+      });
 
+      // back/forward
+      window.addEventListener('popstate', (e) => {
+        const url = (e.state && e.state.url) ? e.state.url : location.href;
+        loadPage(url, false);
+      });
+    })();
 
-
-
-      // initial page enter
-      requestAnimationFrame(() => {
-        page.classList.add('page-enter-active');
+    // === Anti-flicker tambahan saat reload penuh ===
+    (function() {
+      window.addEventListener('beforeunload', () => {
+        document.body.classList.add('page-transition');
+      });
+      window.addEventListener('pageshow', () => {
+        document.body.classList.remove('page-transition');
       });
     })();
   </script>
-  @stack('scripts')
+   @stack('scripts')
 </body>
 
 </html>
