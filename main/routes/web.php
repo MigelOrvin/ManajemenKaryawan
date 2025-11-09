@@ -31,11 +31,36 @@ use App\Http\Controllers\AbsensiController;
 
 use App\Http\Controllers\SimpleAuthController;
 use App\Http\Middleware\SimpleAuth;
-
+use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 Route::get('/login', [SimpleAuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [SimpleAuthController::class, 'login'])->name('login.post');
 Route::post('/logout', [SimpleAuthController::class, 'logout'])->name('logout');
 
+Route::get('/api/last-import', function () {
+    $lastImport = DB::table('kehadiran_bulanan')->max('updated_at');
+    if (!$lastImport) return response()->json(['label' => 'Belum Pernah']);
+
+    $now = Carbon::now('Asia/Jakarta');
+    $last = Carbon::parse($lastImport, 'Asia/Jakarta');
+    if ($last->greaterThan($now)) $last = $now;
+
+    $diffMin = floor(abs($now->diffInMinutes($last, false)));
+    $diffHr  = floor(abs($now->diffInHours($last, false)));
+    $diffDay = floor(abs($now->diffInDays($last, false)));
+
+    if ($diffMin < 60) {
+        $label = $diffMin <= 1 ? '1 Menit Lalu' : "$diffMin Menit Lalu";
+    } elseif ($diffHr < 24) {
+        $label = $diffHr == 1 ? '1 Jam Lalu' : "$diffHr Jam Lalu";
+    } elseif ($diffDay < 7) {
+        $label = $diffDay == 1 ? '1 Hari Lalu' : "$diffDay Hari Lalu";
+    } else {
+        $label = $last->translatedFormat('d M Y');
+    }
+
+    return response()->json(['label' => $label]);
+});
 
 // Atau langsung kelas middleware:
 Route::middleware(SimpleAuth::class)->group(function () {

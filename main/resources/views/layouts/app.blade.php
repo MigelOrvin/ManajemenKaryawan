@@ -13,12 +13,19 @@
   <style>
     @media (prefers-reduced-motion:no-preference) {
 
-      *,
-      *::before,
-      *::after {
-        transition: background-color .5s ease, color .5s ease, border-color .5s ease, box-shadow .5s ease, filter .5s ease;
+      html,
+      body,
+      .card,
+      .sidebar,
+      .navbar,
+      .modal,
+      .btn,
+      .table thead th,
+      .table tbody tr:hover {
+        transition: background-color .4s ease, color .4s ease, border-color .4s ease, box-shadow .4s ease;
       }
     }
+
 
     :root {
       --radius: 18px;
@@ -292,8 +299,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: .45rem .65rem;
+      gap: 12px;
+      padding: .9rem 1rem;
       border-radius: 12px;
       background: var(--chip-bg);
       border: 1px solid rgba(255, 255, 255, .08);
@@ -717,7 +724,12 @@
         </div>
         <div class="quick-stats">
           <div class="chip with-transition"><i class="bi bi-people"></i><span>Karyawan</span><b>42</b></div>
-          <div class="chip with-transition"><i class="bi bi-upload"></i><span>Import</span><b>1 Jam</b></div>
+          <div class="chip with-transition">
+            <i class="bi bi-upload"></i>
+            <span>Import</span>
+            <b>{{ $lastImportHuman ?? 'Belum Pernah' }}</b>
+          </div>
+
         </div>
       </div>
 
@@ -781,6 +793,18 @@
   <script src="{{ asset('assets/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 
   <script>
+    async function refreshImportStatus() {
+      try {
+        const res = await fetch('/api/last-import');
+        const data = await res.json();
+        document.querySelector('#activityWidget .bi-upload').closest('.chip').querySelector('b').textContent = data.label;
+      } catch (e) {
+        console.warn('Gagal update status import', e);
+      }
+    }
+    refreshImportStatus();
+    setInterval(refreshImportStatus, 60000); // update tiap 1 menit
+
     // === Theme Sync ===
     (function() {
       const html = document.documentElement;

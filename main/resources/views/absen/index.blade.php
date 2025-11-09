@@ -3,6 +3,33 @@
 
 @section('content')
 <style>
+  @media (prefers-reduced-motion: no-preference) {
+    .shimmer {
+      animation: shimmerMove 1.2s linear infinite;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shimmer {
+      animation: none;
+      background: rgba(200, 200, 200, 0.12);
+    }
+
+  }
+
+  .pr-bar {
+    position: relative;
+  }
+
+  .pr-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, .05);
+    mix-blend-mode: overlay;
+    border-radius: inherit;
+  }
+
   .absensi-scope {
     color: var(--text);
   }
@@ -238,29 +265,41 @@
     color: #0b0e14 !important;
   }
 
-  /* shimmer */
   .shimmer {
-    position: relative;
-    overflow: hidden;
-    background: rgba(127, 132, 156, .18);
-    border-radius: 8px;
     height: 12px;
+    border-radius: 8px;
+    background: linear-gradient(90deg,
+        rgba(200, 200, 200, 0.12) 25%,
+        rgba(200, 200, 200, 0.3) 37%,
+        rgba(200, 200, 200, 0.12) 63%);
+    background-size: 400% 100%;
+    animation: shimmerMove 1.4s ease infinite;
   }
 
-  .shimmer::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent);
-    animation: shimmer 1.2s infinite;
+  [data-theme="dark"] .shimmer {
+    background: linear-gradient(90deg,
+        rgba(255, 255, 255, 0.05) 25%,
+        rgba(255, 255, 255, 0.15) 37%,
+        rgba(255, 255, 255, 0.05) 63%);
+    background-size: 400% 100%;
   }
 
-  @keyframes shimmer {
+  @keyframes shimmerMove {
+    0% {
+      background-position: -400px 0;
+    }
+
     100% {
-      transform: translateX(100%);
+      background-position: 400px 0;
     }
   }
+
+  /* Centered numeric alignment for consistency */
+  .absensi-scope td.text-center {
+    vertical-align: middle;
+    text-align: center;
+  }
+
 
   /* captions */
   [data-theme="light"] .absensi-scope .caption-strong {
@@ -458,6 +497,47 @@
   [data-theme="dark"] .import-status {
     color: #e2e8f0;
   }
+
+
+
+
+
+
+  /* === Centering numeric cells for better balance === */
+  .absensi-scope td.text-center {
+    vertical-align: middle;
+  }
+
+  /* === Warna Telat dan Cepat Pulang (Light / Dark Mode) === */
+  /* === Perbaikan kontras warna Telat & Cepat Pulang === */
+  /* === Perbaikan kontras warna Telat & Pulang Cepat === */
+  /* === FIX: Warna Telat & Cepat Pulang di Darkmode Override Bootstrap === */
+  [data-theme="dark"] .absensi-scope table td.text-warning {
+    color: #f87171 !important;
+    /* red */
+    --bs-table-color: #facc15 !important;
+  }
+
+  [data-theme="dark"] .absensi-scope table td.text-danger {
+
+    color: #facc15 !important;
+    /* amber */
+    --bs-table-color: #f87171 !important;
+  }
+
+  [data-theme="light"] .absensi-scope table td.text-warning {
+    color: #b45309 !important;
+  }
+
+  [data-theme="light"] .absensi-scope table td.text-danger {
+    color: #b91c1c !important;
+  }
+
+  /* ✨ Efek soft glow di dark mode */
+  [data-theme="dark"] .absensi-scope td.text-warning,
+  [data-theme="dark"] .absensi-scope td.text-danger {
+    text-shadow: 0 0 4px rgba(250, 250, 250, 0.08);
+  }
 </style>
 <div class="absensi-scope">
   <div id="absenRoot"
@@ -597,14 +677,19 @@
           <tr>
             <th>Nama</th>
             <th>Departemen</th>
-            <th>Hari Kerja</th>
-            <th>Tidak Hadir</th>
-            <th>% Kehadiran</th>
-            <th class="text-center">⚠️ Anomali</th>
+            <th class="text-center">Hari Kerja</th>
+            <th class="text-center">Tidak Hadir</th>
+
+            <th class="text-center">Absen 1x</th>
+            <th class="text-center">Telat</th>
+            <th class="text-center">Pulang Cepat</th>
+
+            <th class="text-center">% Kehadiran</th>
           </tr>
         </thead>
+
         <tbody id="gridBody">
-          @for($i=0;$i<6;$i++)
+          @for($i = 0; $i < 6; $i++)
             <tr>
             <td>
               <div class="shimmer" style="width:160px;"></div>
@@ -612,21 +697,28 @@
             <td>
               <div class="shimmer" style="width:120px;"></div>
             </td>
-            <td>
+            <td class="text-center">
               <div class="shimmer" style="width:64px;"></div>
-            </td>
-            <td>
-              <div class="shimmer" style="width:64px;"></div>
-            </td>
-            <td>
-              <div class="shimmer" style="width:180px;height:10px;"></div>
             </td>
             <td class="text-center">
-              <div class="shimmer" style="width:70px;"></div>
+              <div class="shimmer" style="width:64px;"></div>
+            </td>
+            <td>
+              <div class="shimmer" style="width:180px;height:10px;margin:0 auto;"></div>
+            </td>
+            <td class="text-center">
+              <div class="shimmer" style="width:64px;"></div>
+            </td>
+            <td class="text-center">
+              <div class="shimmer" style="width:64px;"></div>
+            </td>
+            <td class="text-center">
+              <div class="shimmer" style="width:50px;"></div>
             </td>
             </tr>
             @endfor
         </tbody>
+
       </table>
     </div>
   </div>
@@ -678,42 +770,58 @@
 
       const setShimmer = () => {
         gridBody.innerHTML = Array.from({
-          length: 6
-        }).map(() => `
+            length: 6
+          })
+          .map(
+            () => `
       <tr>
         <td><div class="shimmer" style="width:160px;"></div></td>
         <td><div class="shimmer" style="width:120px;"></div></td>
-        <td><div class="shimmer" style="width:64px;"></div></td>
-        <td><div class="shimmer" style="width:64px;"></div></td>
-        <td><div class="shimmer" style="width:180px;height:10px;"></div></td>
-        <td class="text-center"><div class="shimmer" style="width:70px;"></div></td>
-      </tr>`).join("");
+        <td class="text-center"><div class="shimmer" style="width:64px;margin:0 auto;"></div></td>
+        <td class="text-center"><div class="shimmer" style="width:64px;margin:0 auto;"></div></td>
+        <td class="text-center"><div class="shimmer" style="width:50px;margin:0 auto;"></div></td>
+        <td class="text-center"><div class="shimmer" style="width:64px;margin:0 auto;"></div></td>
+        <td class="text-center"><div class="shimmer" style="width:64px;margin:0 auto;"></div></td>
+        
+        <td><div class="shimmer" style="width:180px;height:10px;margin:0 auto;"></div></td>
+      </tr>`
+          )
+          .join("");
       };
+
 
       const progressClass = p => p >= 85 ? "pr-ok" : p >= 60 ? "pr-mid" : "pr-low";
       const renderRow = r => {
         const nama = (r.nama ?? r.user_id ?? "-"),
           dept = (r.departemen ?? "-"),
           kerja = safeNum(r.hari_kerja),
-          absen = safeNum(r.tidak_hadir);
+          absen = safeNum(r.tidak_hadir),
+          telat = safeNum(r.total_telat),
+          cepat = safeNum(r.total_cepatpulang);
+
         let persen = safeNum(r.persen_kehadiran);
         persen = Math.min(100, Math.max(0, persen));
         const pc = progressClass(persen),
           warn = (+r.total_anomali > 0 || +r.anomali_satu_absen === 1) ?
-          `<span class="badge rounded-pill text-bg-warning">${safeNum(r.total_anomali||1)}× absen 1 kali</span>` : `<span class="hc-muted">—</span>`;
+          `<span class="badge rounded-pill text-bg-warning">${safeNum(r.total_anomali||1)}×</span>` : `<span class="hc-muted">-</span>`;
         return `<tr>
-      <td class="fw-semibold">${nama}</td>
-      <td>${dept}</td>
-      <td>${kerja}</td>
-      <td>${absen}</td>
-      <td>
-        <div class="d-flex align-items-center gap-2">
-          <div class="pr-wrap flex-grow-1"><div class="pr-bar ${pc}" style="width:${persen}%"></div></div>
-          <span class="small fw-semibold">${persen}%</span>
-        </div>
-      </td>
-      <td class="text-center">${warn}</td>
-    </tr>`;
+  <td class="fw-semibold">${nama}</td>
+  <td>${dept}</td>
+  <td class="text-center">${kerja}</td>
+  <td class="text-center">${absen}</td>
+<td class="text-center">${warn}</td>
+  
+  <td class="text-center fw-semibold ${telat > 0 ? 'text-warning' : 'hc-muted'}">${telat || '-'}</td>
+  <td class="text-center fw-semibold ${cepat > 0 ? 'text-danger' : 'hc-muted'}">${cepat || '-'}</td>
+  <td>
+    <div class="d-flex align-items-center gap-2">
+      <div class="pr-wrap flex-grow-1"><div class="pr-bar ${pc}" style="width:${persen}%"></div></div>
+      <span class="small fw-semibold">${persen}%</span>
+    </div>
+  </td>
+</tr>`;
+
+
       };
 
       async function getJSON(url, {

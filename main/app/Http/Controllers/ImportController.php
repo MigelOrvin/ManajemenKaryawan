@@ -80,7 +80,7 @@ class ImportController extends Controller
                     DB::table('kehadiran_bulanan')->upsert(
                         $monthly,
                         ['user_id', 'year', 'month'],
-                        ['hari_kerja', 'hari_tidakhadir', 'source_filename']
+                        ['hari_kerja', 'hari_tidakhadir', 'source_filename', 'updated_at']
                     );
                 }
 

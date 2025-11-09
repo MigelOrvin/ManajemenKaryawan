@@ -180,6 +180,7 @@ class ReportParser
                 'hari_kerja'       => $sumWork,
                 'hari_tidakhadir'  => $sumAbsent,
                 'source_filename'  => $sourceFile,
+                'updated_at'     => now(),
             ];
         }
 
