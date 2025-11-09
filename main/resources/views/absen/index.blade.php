@@ -423,6 +423,41 @@
   .toast-mini.show {
     display: flex;
   }
+
+  /* ===== LOADING BAR (import progress) ===== */
+  .import-progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 4px;
+    width: 0%;
+    border-radius: 0 0 12px 12px;
+    background: linear-gradient(90deg, var(--grad1), var(--grad2));
+    transition: width 0.3s ease;
+  }
+
+  [data-theme="light"] .import-progress {
+    background: linear-gradient(90deg, #3b82f6, #22c55e);
+  }
+
+  [data-theme="dark"] .import-progress {
+    background: linear-gradient(90deg, #38bdf8, #4ade80);
+  }
+
+  .import-status {
+    text-align: center;
+    font-size: .9rem;
+    font-weight: 600;
+    margin-top: 6px;
+  }
+
+  [data-theme="light"] .import-status {
+    color: #334155;
+  }
+
+  [data-theme="dark"] .import-status {
+    color: #e2e8f0;
+  }
 </style>
 <div class="absensi-scope">
   <div id="absenRoot"
@@ -453,6 +488,7 @@
             <i class="bi bi-x-lg"></i>
           </button>
         </div>
+
         <div class="import-body">
           <div id="dzCard" class="dz-card">
             <i class="bi bi-cloud-arrow-up display-6"
@@ -462,11 +498,20 @@
             <button class="btn btn-sm btn-outline-secondary mt-1" type="button" id="btnPickFiles">
               <i class="bi bi-folder2-open"></i> Pilih File
             </button>
-            <input type="file" id="filePicker" class="d-none" accept=".xlsx,.xls" multiple>
+            <input type="file" id="filePicker" name="files[]" class="d-none" accept=".xlsx,.xls" multiple>
+
           </div>
+
           <div class="file-list" id="fileList" aria-live="polite"></div>
         </div>
+
         <div class="import-footer">
+
+          <!-- 🔥 Tambahan baru untuk feedback progress -->
+          <div class="import-status" id="importStatus"></div>
+          <div class="import-progress" id="importProgress"></div>
+          <!-- 🔥 Akhir tambahan -->
+
           <button class="btn btn-outline-secondary" type="button" id="btnCancelImport">Batal</button>
           <button class="btn btn-grad" type="button" id="btnConfirmImport" disabled>
             <i class="bi bi-upload"></i> Import Sekarang
@@ -475,6 +520,7 @@
       </div>
     </div>
   </div>
+
 
   <!-- ===== Toolbar ===== -->
   <div class="toolbar mb-3">
@@ -873,11 +919,21 @@
         btnConfirm.addEventListener('click', async () => {
           if (!filesQueue.length || !csrfToken) return showToast("Tidak ada file dipilih");
           btnConfirm.disabled = true;
+          const progressBar = root.querySelector("#importProgress");
+          const statusText = root.querySelector("#importStatus");
+
+          statusText.textContent = "Mengunggah file...";
+          progressBar.style.width = "0%";
+          progressBar.style.opacity = "1";
+
           try {
+            let completed = 0;
             for (const f of filesQueue) {
               const fd = new FormData();
               fd.append('_token', csrfToken);
-              fd.append('file', f, f.name);
+              fd.append('files[]', f, f.name);
+
+              statusText.textContent = `Mengunggah ${f.name}...`;
               const res = await fetch(`{{ route('import.store') }}`, {
                 method: 'POST',
                 body: fd,
@@ -885,16 +941,32 @@
                   'X-Requested-With': 'fetch'
                 }
               });
+
               if (!res.ok) throw new Error(`Gagal import ${f.name}`);
+
+              completed++;
+              const percent = Math.round((completed / filesQueue.length) * 100);
+              progressBar.style.width = percent + "%";
             }
-            showToast("Import berhasil");
-            window.__ModalPortal.unmount();
+
+            progressBar.style.width = "100%";
+            statusText.textContent = "Import berhasil ✅";
+            showToast("Import berhasil!");
+            setTimeout(() => {
+              window.__ModalPortal.unmount();
+              progressBar.style.width = "0%";
+              statusText.textContent = "";
+            }, 1300);
+
           } catch (err) {
             console.error(err);
+            statusText.textContent = "Terjadi kesalahan ❌";
             showToast(err.message || "Import gagal");
+            progressBar.style.width = "0%";
           } finally {
             btnConfirm.disabled = false;
           }
+
         });
       });
       document.addEventListener('spa:page-loaded', function(e) {

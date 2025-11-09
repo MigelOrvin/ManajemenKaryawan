@@ -45,7 +45,6 @@ Route::middleware(SimpleAuth::class)->group(function () {
 
     // Import Data
     Route::get('/import', [ImportController::class, 'form'])->name('import.form');
-    Route::post('/import', [ImportController::class, 'store'])->name('import.store');
 
     // Halaman Absen
 
@@ -53,9 +52,9 @@ Route::middleware(SimpleAuth::class)->group(function () {
     Route::view('/reports', 'pages.reports')->name('reports');
 
 
-   Route::get('/absensi', [AbsensiController::class, 'index'])->name('absen.index');
-Route::get('/absensi/summary', [AbsensiController::class, 'summary'])->name('absen.summary');
-Route::get('/absensi/grid', [AbsensiController::class, 'grid'])->name('absen.grid');
+    Route::get('/absensi', [AbsensiController::class, 'index'])->name('absen.index');
+    Route::get('/absensi/summary', [AbsensiController::class, 'summary'])->name('absen.summary');
+    Route::get('/absensi/grid', [AbsensiController::class, 'grid'])->name('absen.grid');
 
     Route::post('/absensi/import', [ImportController::class, 'store'])->name('import.store');
 
