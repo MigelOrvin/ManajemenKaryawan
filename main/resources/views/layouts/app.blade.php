@@ -28,7 +28,6 @@
       --sidebar-w: 270px;
       --sidebar-w-collapsed: 84px;
       --auto-bp: 1200px;
-      /* breakpoint auto-collapse untuk laptop kecil */
     }
 
     /* === COLOR SCHEME === */
@@ -89,8 +88,7 @@
     }
 
     .with-transition {
-      transition:
-        opacity var(--dur) var(--ease),
+      transition: opacity var(--dur) var(--ease),
         transform var(--dur) var(--ease),
         background-color var(--dur) var(--ease),
         color var(--dur) var(--ease),
@@ -99,7 +97,7 @@
         filter var(--dur) var(--ease);
     }
 
-    /* === BACKGROUND SHAPES (ringan) === */
+    /* BG shapes */
     .bg-shape {
       position: fixed;
       border-radius: 50%;
@@ -143,7 +141,7 @@
       opacity: .13;
     }
 
-    /* ===== APP WRAPPER ===== */
+    /* APP WRAPPER */
     .app {
       position: relative;
       z-index: 1;
@@ -152,7 +150,7 @@
       min-width: 0;
     }
 
-    /* ===== SIDEBAR ===== */
+    /* SIDEBAR */
     .sidebar {
       width: var(--sidebar-w);
       min-width: var(--sidebar-w);
@@ -171,7 +169,6 @@
       will-change: width;
     }
 
-    /* Collapsed (manual & auto) */
     .sidebar.collapsed,
     .sidebar.auto-collapsed {
       width: var(--sidebar-w-collapsed);
@@ -179,7 +176,6 @@
       max-width: var(--sidebar-w-collapsed);
     }
 
-    /* TOGGLE BTN (kontras light mode + macOS hover) */
     .toggle-btn {
       position: absolute;
       top: 50%;
@@ -400,7 +396,6 @@
       box-shadow: 0 0 8px rgba(106, 168, 255, .35);
     }
 
-    /* Label text smooth hide */
     .text-label {
       transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), width var(--dur) var(--ease);
       will-change: opacity, transform, width;
@@ -415,7 +410,6 @@
       pointer-events: none;
     }
 
-    /* Sembunyikan section atas saat collapsed/auto */
     .sidebar.collapsed .side-accent,
     .sidebar.collapsed .side-widget,
     .sidebar.auto-collapsed .side-accent,
@@ -447,7 +441,7 @@
       height: 44px;
     }
 
-    /* ===== SIDEBAR FOOTER ===== */
+    /* SIDEBAR FOOTER */
     .sidebar-footer {
       margin: 8px 10px 12px;
       padding: 10px;
@@ -464,7 +458,6 @@
       gap: 8px;
     }
 
-    /* Collapsed/auto: ikon vertikal & konsisten 44x44 */
     .sidebar.collapsed .sidebar-footer,
     .sidebar.auto-collapsed .sidebar-footer {
       margin: 10px 8px 12px;
@@ -558,7 +551,6 @@
       transform: rotate(0deg);
     }
 
-    /* Collapsed: jadikan toggle-theme konsisten 44x44 dan icon-only */
     .sidebar.collapsed .toggle-theme,
     .sidebar.auto-collapsed .toggle-theme {
       padding: 0;
@@ -576,7 +568,7 @@
       width: 44px;
       height: 44px;
       border-radius: 12px;
-      margin: 0 auto;  
+      margin: 0 auto;
     }
 
     .sidebar.collapsed .toggle-theme .text-label,
@@ -584,7 +576,7 @@
       display: none;
     }
 
-    /* ==== MAIN AREA ==== */
+    /* MAIN */
     .main {
       flex: 1;
       display: flex;
@@ -614,7 +606,7 @@
       transform: translateY(12px);
     }
 
-    /* ==== ACCESSIBILITY ==== */
+    /* ACCESSIBILITY */
     .nav-link:focus-visible,
     .toggle-btn:focus-visible,
     .btn-circle:focus-visible,
@@ -624,7 +616,7 @@
       box-shadow: 0 0 0 4px rgba(92, 169, 255, .15);
     }
 
-    /* ====== FINDER-STYLE OVERLAP ANIMATION ====== */
+    /* Finder-style overlap anim */
     @keyframes fadeScale {
       0% {
         opacity: 0;
@@ -637,7 +629,6 @@
       }
     }
 
-    /* Saat expand (manual) kita menambahkan class .exp-in pada sidebar, semua bagian “masuk” serentak */
     .sidebar.exp-in .brand,
     .sidebar.exp-in .side-accent,
     .sidebar.exp-in .side-widget,
@@ -648,7 +639,6 @@
       animation-delay: 60ms;
     }
 
-    /* ==== PREFER REDUCED MOTION ==== */
     @media (prefers-reduced-motion:reduce) {
 
       .with-transition,
@@ -672,6 +662,25 @@
       }
     }
   </style>
+
+  <!-- GLOBAL MODAL PORTAL CSS -->
+  <style>
+    /* ===== GLOBAL MODAL PORTAL ===== */
+    .modal-root {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, .18);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal-root.show {
+      display: flex;
+    }
+  </style>
 </head>
 
 <body>
@@ -681,7 +690,7 @@
   <div class="bg-shape"></div>
 
   <div class="app">
-    <!-- ===== SIDEBAR ===== -->
+    <!-- SIDEBAR -->
     <aside class="sidebar with-transition" id="sidebar" aria-label="Sidebar Navigasi" aria-expanded="true">
       <button class="toggle-btn with-transition" id="sidebarToggle" type="button"
         aria-label="Perkecil/Perbesar Sidebar" aria-controls="sidebar" aria-expanded="true">
@@ -758,7 +767,7 @@
       </div>
     </aside>
 
-    <!-- ===== MAIN AREA ===== -->
+    <!-- MAIN -->
     <main class="main">
       <div class="main-scroll" id="mainScroll">
         <div class="content with-transition" id="pageContent">
@@ -779,7 +788,7 @@
       html.setAttribute('data-theme', saved);
     })();
 
-    // === Tooltip hanya saat COLLAPSED (manual/auto) ===
+    // === Tooltip saat sidebar COLLAPSED ===
     (function() {
       const nav = document.getElementById('mainNav');
       let tips = [];
@@ -802,9 +811,9 @@
       };
     })();
 
-    // === Sidebar Collapse (manual) + Auto-Collapse (laptop kecil) + Finder-style expand ===
+    // === Sidebar Collapse + Auto-Collapse + Finder-style expand ===
     (function() {
-      const AUTO_BP = 1200; // px
+      const AUTO_BP = 1200;
       const sidebar = document.getElementById('sidebar');
       const toggleBtn = document.getElementById('sidebarToggle');
       const icon = toggleBtn?.querySelector('i');
@@ -819,11 +828,9 @@
         sidebar?.setAttribute('aria-expanded', (!ec).toString());
       }
 
-      // Restore manual collapsed
       const saved = localStorage.getItem('sidebar-collapsed');
       if (saved === '1') sidebar.classList.add('collapsed');
 
-      // Auto-collapse based on width
       function syncAutoCollapse() {
         if (window.innerWidth < AUTO_BP) sidebar.classList.add('auto-collapsed');
         else sidebar.classList.remove('auto-collapsed');
@@ -834,19 +841,16 @@
         } else {
           icon?.classList.replace('bi-chevron-right', 'bi-chevron-left');
           window.__tooltipCtrl?.disableTooltips();
+          sidebar.classList.add('exp-in');
+          setTimeout(() => sidebar.classList.remove('exp-in'), 540);
         }
         setAria();
       }
-
-      // Initial sync + on resize
       syncAutoCollapse();
       window.addEventListener('resize', syncAutoCollapse);
 
-      // Manual toggle
       toggleBtn?.addEventListener('click', () => {
-        const wasCollapsed = effectiveCollapsed();
         sidebar.classList.toggle('collapsed');
-
         const nowCollapsed = effectiveCollapsed();
         if (nowCollapsed) {
           icon?.classList.replace('bi-chevron-left', 'bi-chevron-right');
@@ -856,20 +860,15 @@
           icon?.classList.replace('bi-chevron-right', 'bi-chevron-left');
           localStorage.removeItem('sidebar-collapsed');
           window.__tooltipCtrl?.disableTooltips();
-
-          // ===== Finder-style overlap animation (fade + small scale) =====
-          // cukup tambahkan class .exp-in → CSS yang handle animasinya serentak
           sidebar.classList.add('exp-in');
-          // Lepas class setelah animasi selesai
-          setTimeout(() => sidebar.classList.remove('exp-in'), 540); // 280ms + buffer
+          setTimeout(() => sidebar.classList.remove('exp-in'), 540);
         }
         setAria();
       });
-
       setAria();
     })();
 
-    // === Theme Toggle (ringan) ===
+    // === Theme Toggle ===
     (function() {
       const btn = document.getElementById('themeToggle');
       btn?.addEventListener('click', () => {
@@ -878,18 +877,16 @@
         html.setAttribute('data-theme', now);
         localStorage.setItem('theme', now);
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        btn.querySelector('.icon')?.animate(
-          [{
-            transform: 'scale(1)'
-          }, {
-            transform: 'scale(1.08)'
-          }, {
-            transform: 'scale(1)'
-          }], {
-            duration: 320,
-            easing: 'cubic-bezier(.2,.9,.2,1)'
-          }
-        );
+        btn.querySelector('.icon')?.animate([{
+          transform: 'scale(1)'
+        }, {
+          transform: 'scale(1.08)'
+        }, {
+          transform: 'scale(1)'
+        }], {
+          duration: 320,
+          easing: 'cubic-bezier(.2,.9,.2,1)'
+        });
       });
     })();
 
@@ -944,57 +941,75 @@
       }
 
       async function loadPage(url, push = true) {
-        // animasi keluar
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          content.style.transform = 'translateY(16px)';
           content.style.opacity = '0';
-          content.style.transform = 'translateY(10px)';
+        } else {
+          content.style.opacity = '0';
         }
+
         const res = await fetch(url, {
           headers: {
             'X-Requested-With': 'fetch'
           }
         });
         const html = await res.text();
+        theDoc = new DOMParser().parseFromString(html, 'text/html');
+        const newContent = theDoc.querySelector('#pageContent') || theDoc.querySelector('.content') || theDoc.body;
 
-        // parse dan ambil .content baru
-        const doc = new DOMParser().parseFromString(html, 'text/html');
-        const newContent = doc.querySelector('#pageContent') || doc.querySelector('.content') || doc.body;
-
+        // 1) Ganti konten
         content.innerHTML = newContent.innerHTML;
 
-        // scroll ke atas
+        // 2) Re-run semua script halaman (data-page-script)
+        const pageScripts = theDoc.querySelectorAll('script[data-page-script]');
+        pageScripts.forEach((old) => {
+          const s = document.createElement('script');
+          if (old.type) s.type = old.type;
+          if (old.src) {
+            s.src = old.src;
+            s.async = false;
+          } else {
+            s.textContent = old.textContent;
+          }
+          s.dataset.pageScript = old.dataset.pageScript;
+          document.body.appendChild(s);
+        });
+
+        // 3) Scroll top + aktifkan nav + animasi masuk
         scroller.scrollTo({
           top: 0,
           left: 0,
-          behavior: 'instant' in scroller ? 'instant' : 'auto'
+          behavior: 'auto'
         });
-
-        // update active nav
         const dest = new URL(url, location.href);
         setActiveNav(dest.pathname);
-
-        // animasi masuk
         requestAnimationFrame(() => {
-          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            content.style.transform = 'translateY(0)';
-            content.style.opacity = '1';
-          } else {
-            content.style.opacity = '1';
-          }
+          content.style.transform = 'translateY(0)';
+          content.style.opacity = '1';
         });
 
-        // update riwayat
+        // 4) History
         if (push) history.pushState({
           url: dest.href
         }, '', dest.href);
+
+        // 5) Dispatch event init
         document.dispatchEvent(new CustomEvent('spa:page-loaded', {
           detail: {
             url: dest.href
           }
         }));
+        setTimeout(() => {
+          document.dispatchEvent(new CustomEvent('spa:page-loaded', {
+            detail: {
+              url: dest.href,
+              forced: true
+            }
+          }));
+        }, 400);
       }
 
-      // intercept klik nav
+      // intercept klik menu di sidebar
       document.getElementById('mainNav')?.addEventListener('click', (e) => {
         const a = e.target.closest('a.nav-link');
         if (!a) return;
@@ -1006,7 +1021,7 @@
         loadPage(href, true);
       });
 
-      // biarkan logout POST berjalan normal (tidak di-intercept)
+      // biarkan logout POST normal
       logoutForm?.addEventListener('submit', () => {
         /* no-op */
       });
@@ -1018,7 +1033,7 @@
       });
     })();
 
-    // === Anti-flicker tambahan saat reload penuh ===
+    // === Anti-flicker saat reload penuh ===
     (function() {
       window.addEventListener('beforeunload', () => {
         document.body.classList.add('page-transition');
@@ -1027,8 +1042,115 @@
         document.body.classList.remove('page-transition');
       });
     })();
+
+    /* ===== GLOBAL MODAL PORTAL (Fixed) ===== */
+    (function() {
+      var root = document.getElementById('modalRoot');
+      if (!root) {
+        root = document.createElement('div');
+        root.id = 'modalRoot';
+        root.className = 'modal-root';
+        document.body.appendChild(root);
+      }
+
+      window.__ModalPortal = {
+        mount: function(html) {
+          if (html) root.innerHTML = html;
+          root.classList.add('show');
+          root.setAttribute('aria-hidden', 'false');
+
+          // tutup modal bila klik di luar isi modal
+          const backdrop = root.querySelector('.import-backdrop');
+          if (backdrop) {
+            backdrop.addEventListener('click', (e) => {
+              // hanya tutup jika klik di area luar (bukan di dalam modal)
+              if (e.target === backdrop) {
+                window.__ModalPortal.unmount();
+              }
+            });
+          }
+        },
+
+        unmount: function() {
+          root.innerHTML = '';
+          root.classList.remove('show');
+          root.setAttribute('aria-hidden', 'true');
+        },
+        find: function(sel) {
+          return root.querySelector(sel);
+        },
+        show: function() {
+          root.classList.add('show');
+          root.setAttribute('aria-hidden', 'false');
+        },
+        hide: function() {
+          root.classList.remove('show');
+          root.setAttribute('aria-hidden', 'true');
+        }
+      };
+
+      // Jangan hide setiap page load — hanya ketika berpindah page lain
+      document.addEventListener('spa:page-loaded', function(e) {
+        if (!location.pathname.includes('/absensi')) {
+          window.__ModalPortal.hide();
+        }
+      });
+    })();
+
+    /* ===== PAGE SCRIPT RUNNER (initial & SPA) ===== */
+    (function() {
+      function rerunPageScripts(scope) {
+        var container = scope || document;
+        var scripts = container.querySelectorAll('#pageContent script[data-page-script]');
+        scripts.forEach(function(old) {
+          var s = document.createElement('script');
+          if (old.type) s.type = old.type;
+          if (old.src) {
+            s.src = old.src;
+            s.async = false;
+          } else {
+            s.textContent = old.textContent;
+          }
+          s.dataset.pageScript = old.dataset.pageScript || '';
+          document.body.appendChild(s);
+          old.remove();
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        rerunPageScripts();
+        document.dispatchEvent(
+          new CustomEvent('spa:page-loaded', {
+            detail: {
+              url: location.href,
+              initial: true
+            }
+          })
+        );
+      });
+
+      window.addEventListener('load', function() {
+        document.dispatchEvent(
+          new CustomEvent('spa:page-loaded', {
+            detail: {
+              url: location.href,
+              initial: true,
+              forced: true
+            }
+          })
+        );
+      });
+
+      document.addEventListener('spa:page-loaded', function() {
+        rerunPageScripts();
+      });
+    })();
   </script>
-   @stack('scripts')
+
+  <!-- Global portal element (should exist once) -->
+  <div id="modalRoot" class="modal-root" aria-hidden="true"></div>
+
+  @stack('scripts')
 </body>
 
 </html>
