@@ -7,6 +7,8 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use DateTime;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
 
 class ReportParser
 {
@@ -15,6 +17,11 @@ class ReportParser
 
     /** Pola rentang periode di B5 seperti "01/07/2025~31/07/2025" (dd/mm/yyyy~dd/mm/yyyy) */
     private const PERIOD_RE = '/(\d{2})\/(\d{2})\/(\d{4})~(\d{2})\/(\d{2})\/(\d{4})/';
+    
+    /** Storage untuk conflict detection */
+    private array $uidConflicts = [];
+    private array $tempAttendances = [];
+    private array $tempMonthly = [];
 
     /** Struktur mapping blok per karyawan di satu sheet */
     private const BLOCKS = [
@@ -160,7 +167,7 @@ class ReportParser
 
         // Kumpulkan employee unik
 
-        $userId = $this->findOrCreatePegawai($uid, $name, $dept);
+        $userId = $this->findOrCreatePegawai($uid, $name, $dept, $periodTo);
 
         $employees[] = [
             'user_id'    => $userId,
@@ -258,6 +265,11 @@ class ReportParser
      */
     public function parse(string $path): array
     {
+        // Reset conflict storage
+        $this->uidConflicts = [];
+        $this->tempAttendances = [];
+        $this->tempMonthly = [];
+        
         $spread = IOFactory::load($path);
         $employees = [];
         $attendances = [];
@@ -299,13 +311,117 @@ class ReportParser
         return [$employees, $attendances, $monthly];
     }
 
-    private function findOrCreatePegawai(string $uid_excel, string $nama, string $departemen): string
+    private function findOrCreatePegawai(string $uid_excel, string $nama, string $departemen, ?string $periodTo = null): string
     {
-        // Normalisasi hanya untuk pencarian (tidak disimpan)
+        // Normalisasi untuk pencarian case-insensitive
         $namaNorm = strtoupper(trim($nama));
         $uidNorm  = trim((string)$uid_excel);
+        $deptNorm = trim($departemen);
 
-        // 1️⃣ Cek apakah sudah ada kombinasi nama + UID (case-insensitive, exact match)
+        Log::info("🔍 findOrCreatePegawai called", [
+            'nama' => $nama,
+            'uid_excel' => $uidNorm,
+            'departemen' => $deptNorm,
+            'periodTo' => $periodTo,
+        ]);
+        // 1️⃣ PRIORITAS PERTAMA: DETEKSI CALON CONFLICT
+        // Ambil pegawai lain dengan nama & departemen sama tetapi UID berbeda (tanpa peduli aktif/tidak)
+        $possibleConflict = DB::table('pegawai')
+            ->where('nama', trim($nama))
+            ->where('departemen', $deptNorm)
+            ->where('uid_excel', '!=', $uidNorm)
+            ->orderByDesc('updated_at')
+            ->first();
+
+        $conflictTriggered = false;
+        $inactiveReason = null;
+        $thresholdDays = 25; // ambang batas dianggap lama tidak absen
+
+        if ($possibleConflict) {
+            // Evaluasi kondisi: pegawai lama tidak aktif ATAU terakhir_kerja lebih tua dari now()-threshold
+            $lastWork = $possibleConflict->terakhir_kerja ? Carbon::parse($possibleConflict->terakhir_kerja) : null;
+            $ageOk = $lastWork ? $lastWork->lt(Carbon::now()->subDays($thresholdDays)) : false;
+            $isInactiveFlag = !$possibleConflict->masih_kerja;
+            $isActiveChange = !$isInactiveFlag && !$ageOk; // aktif & terbaru tapi UID berganti → kemungkinan bug mesin
+
+            if ($isInactiveFlag) {
+                $conflictTriggered = true;
+                $inactiveReason = 'flag_inactive';
+            } elseif ($ageOk) {
+                $conflictTriggered = true;
+                $inactiveReason = 'stale_last_work';
+            } elseif ($isActiveChange) {
+                // Tetap treat sebagai conflict agar user memutuskan merge atau separate
+                $conflictTriggered = true;
+                $inactiveReason = 'active_uid_change';
+            }
+        }
+
+        Log::info('🔎 Conflict pre-check', [
+            'found_other_uid' => $possibleConflict ? 'YES' : 'NO',
+            'other_uid' => $possibleConflict->uid_excel ?? null,
+            'other_user_id' => $possibleConflict->user_id ?? null,
+            'conflictTriggered' => $conflictTriggered ? 'YES' : 'NO',
+            'reason' => $inactiveReason,
+        ]);
+
+        if ($conflictTriggered && $possibleConflict) {
+            // === TIME-AWARE CONFLICT DETECTION ===
+            // Jika data yang diimport lebih lama dari UID yang sekarang aktif, SKIP conflict
+            if ($periodTo) {
+                $currentUidHistory = DB::table('pegawai_uid_history')
+                    ->where('user_id', $possibleConflict->user_id)
+                    ->where('is_current', true)
+                    ->orderBy('last_seen', 'desc')
+                    ->first();
+                
+                if ($currentUidHistory && $currentUidHistory->last_seen) {
+                    // Bandingkan periode import dengan last_seen UID aktif
+                    if ($periodTo < $currentUidHistory->last_seen) {
+                        Log::info('⏸️ SKIP CONFLICT - Import data is older than current UID', [
+                            'nama' => $nama,
+                            'import_period_to' => $periodTo,
+                            'current_uid_last_seen' => $currentUidHistory->last_seen,
+                            'current_uid' => $currentUidHistory->uid_excel,
+                            'import_uid' => $uidNorm,
+                        ]);
+                        
+                        // Return user_id yang sudah ada, tidak trigger conflict
+                        return $possibleConflict->user_id;
+                    }
+                }
+            }
+            
+            $tempUserId = uniqid('TEMP_');
+
+            Log::warning('🔥 CONFLICT DETECTED (enhanced)', [
+                'temp_user_id' => $tempUserId,
+                'old_user_id' => $possibleConflict->user_id,
+                'old_uid' => $possibleConflict->uid_excel,
+                'new_uid' => $uidNorm,
+                'nama' => trim($nama),
+                'reason' => $inactiveReason,
+                'old_last_work' => $possibleConflict->terakhir_kerja ?? null,
+            ]);
+
+            $this->uidConflicts[] = [
+                'temp_user_id'    => $tempUserId,
+                'old_user_id'     => $possibleConflict->user_id,
+                'old_uid_excel'   => $possibleConflict->uid_excel,
+                'new_uid_excel'   => $uidNorm,
+                'nama'            => trim($nama),
+                'departemen'      => $deptNorm,
+                'old_is_active'   => (bool)$possibleConflict->masih_kerja,
+                'old_terakhir_kerja' => $possibleConflict->terakhir_kerja,
+                'trigger_reason'  => $inactiveReason,
+                'threshold_days'  => $thresholdDays,
+            ];
+
+            Log::info('📦 Total conflicts stored: ' . count($this->uidConflicts));
+            return $tempUserId; // gunakan temp id dulu
+        }
+
+        // 2️⃣ Cek apakah sudah ada kombinasi nama + UID (case-insensitive, exact match)
         $pegawai = DB::table('pegawai')
             ->whereRaw('TRIM(UPPER(nama)) = ?', [$namaNorm])
             ->where('uid_excel', $uidNorm)
@@ -315,23 +431,68 @@ class ReportParser
             return $pegawai->user_id; // gunakan user_id lama
         }
 
-        // 2️⃣ Cek apakah UID Excel pernah dipakai tapi nama berbeda
+        // 2a️⃣ LEVERAGE UID HISTORY: Cek apakah UID baru ini pernah jadi UID lama pegawai yang ada
+        // (misal: Agustus pakai UID 38, merge jadi 5, November import lagi 38 → harus deteksi sebagai conflict dengan user yang sama)
+        $historyMatch = DB::table('pegawai_uid_history')
+            ->where('uid_excel', $uidNorm)
+            ->where('is_current', false) // hanya cek UID yang TIDAK sedang aktif (sudah diganti)
+            ->first();
+        
+        if ($historyMatch) {
+            // Cek apakah user_id dari history masih ada dan namanya cocok
+            $historicalUser = DB::table('pegawai')
+                ->where('user_id', $historyMatch->user_id)
+                ->whereRaw('TRIM(UPPER(nama)) = ?', [$namaNorm])
+                ->first();
+            
+            if ($historicalUser && $historicalUser->uid_excel !== $uidNorm) {
+                // UID ini pernah dipakai user yang sama → kemungkinan besar masih orang yang sama
+                // Tapi UID sekarang berbeda → trigger conflict agar user bisa memutuskan
+                Log::info('🕰️ UID history match found', [
+                    'current_uid' => $uidNorm,
+                    'historical_user_id' => $historicalUser->user_id,
+                    'current_user_uid' => $historicalUser->uid_excel,
+                    'nama' => $nama,
+                    'history_last_seen' => $historyMatch->last_seen ?? null,
+                ]);
+                
+                // Trigger conflict dengan alasan history
+                $tempUserId = uniqid('TEMP_');
+                $this->uidConflicts[] = [
+                    'temp_user_id'    => $tempUserId,
+                    'old_user_id'     => $historicalUser->user_id,
+                    'old_uid_excel'   => $historicalUser->uid_excel,
+                    'new_uid_excel'   => $uidNorm,
+                    'nama'            => trim($nama),
+                    'departemen'      => $deptNorm,
+                    'old_is_active'   => (bool)$historicalUser->masih_kerja,
+                    'old_terakhir_kerja' => $historicalUser->terakhir_kerja,
+                    'trigger_reason'  => 'uid_history_match',
+                    'threshold_days'  => $thresholdDays,
+                ];
+                
+                Log::info('📦 Total conflicts stored: ' . count($this->uidConflicts));
+                return $tempUserId;
+            }
+        }
+
+        // 3️⃣ Cek apakah UID Excel pernah dipakai tapi nama berbeda (log biasa)
         $conflict = DB::table('pegawai')
             ->where('uid_excel', $uidNorm)
             ->first();
 
-        // 3️⃣ Buat user_id baru (pakai data dari Excel apa adanya)
+        // 4️⃣ Buat user_id baru (pegawai benar-benar baru)
         $userId = uniqid('U');
         DB::table('pegawai')->insert([
             'user_id'     => $userId,
-            'nama'        => trim($nama),        // disimpan sesuai aslinya dari Excel
-            'departemen'  => trim($departemen),  // disimpan sesuai aslinya dari Excel
+            'nama'        => trim($nama),
+            'departemen'  => $deptNorm,
             'uid_excel'   => $uidNorm,
             'created_at'  => now(),
             'updated_at'  => now(),
         ]);
 
-        // 4️⃣ (Opsional) log kalau UID Excel sudah pernah dipakai nama lain
+        // 5️⃣ Log kalau UID Excel sudah pernah dipakai nama lain (bukan exact match conflict)
         if ($conflict && strtoupper(trim($conflict->nama)) !== $namaNorm) {
             DB::table('uid_conflict_log')->insert([
                 'old_uid_excel' => $uidNorm,
@@ -343,5 +504,88 @@ class ReportParser
         }
 
         return $userId;
+    }
+    
+    /**
+     * Resolve UID conflicts setelah user konfirmasi
+     * @param array $resolutions Array of ['temp_user_id' => 'merge' or 'keep_separate']
+     */
+    public function resolveConflicts(array $resolutions): void
+    {
+        foreach ($this->uidConflicts as $conflict) {
+            $tempUserId = $conflict['temp_user_id'];
+            $resolution = $resolutions[$tempUserId] ?? 'keep_separate';
+            
+            if ($resolution === 'merge') {
+                // User konfirmasi: ini orang yang sama, merge data
+                $oldUserId = $conflict['old_user_id'];
+                $newUid = $conflict['new_uid_excel'];
+                
+                // 1. Update UID pegawai lama ke UID baru
+                DB::table('pegawai')
+                    ->where('user_id', $oldUserId)
+                    ->update([
+                        'uid_excel'   => $newUid,
+                        'masih_kerja' => true,  // Aktifkan kembali
+                        'updated_at'  => now(),
+                    ]);
+                
+                // 2. Update relasi kehadiran dari temp_user_id ke old_user_id
+                DB::table('kehadiran')
+                    ->where('user_id', $tempUserId)
+                    ->update(['user_id' => $oldUserId]);
+                
+                // 3. Update relasi kehadiran_bulanan dari temp_user_id ke old_user_id
+                DB::table('kehadiran_bulanan')
+                    ->where('user_id', $tempUserId)
+                    ->update(['user_id' => $oldUserId]);
+                
+                // 4. Log merge action
+                DB::table('uid_conflict_log')->insert([
+                    'old_uid_excel' => $conflict['old_uid_excel'],
+                    'old_name'      => $conflict['nama'],
+                    'new_name'      => $conflict['nama'],
+                    'new_user_id'   => $oldUserId,
+                    'action'        => 'merged_fingerprint_bug',
+                    'created_at'    => now(),
+                ]);
+                
+            } else {
+                // User konfirmasi: ini orang berbeda, buat pegawai baru
+                $realUserId = uniqid('U');
+                
+                // 1. Buat pegawai baru dengan UID baru
+                DB::table('pegawai')->insert([
+                    'user_id'     => $realUserId,
+                    'nama'        => $conflict['nama'],
+                    'departemen'  => $conflict['departemen'],
+                    'uid_excel'   => $conflict['new_uid_excel'],
+                    'masih_kerja' => true,
+                    'created_at'  => now(),
+                    'updated_at'  => now(),
+                ]);
+                
+                // 2. Update relasi kehadiran dari temp_user_id ke real_user_id
+                DB::table('kehadiran')
+                    ->where('user_id', $tempUserId)
+                    ->update(['user_id' => $realUserId]);
+                
+                // 3. Update relasi kehadiran_bulanan dari temp_user_id ke real_user_id
+                DB::table('kehadiran_bulanan')
+                    ->where('user_id', $tempUserId)
+                    ->update(['user_id' => $realUserId]);
+            }
+        }
+        
+        // Clear conflict storage setelah resolve
+        $this->uidConflicts = [];
+    }
+    
+    /**
+     * Get detected conflicts untuk ditampilkan di UI
+     */
+    public function getConflicts(): array
+    {
+        return $this->uidConflicts;
     }
 }

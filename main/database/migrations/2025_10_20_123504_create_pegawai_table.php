@@ -15,7 +15,10 @@ return new class extends Migration
             $t->string('user_id')->primary();   // unique_id hasil matching
             $t->string('nama')->nullable();
             $t->string('departemen')->nullable();
-            $t->string('uid_excel')->nullable(); // tambah ini
+            $t->string('uid_excel')->nullable(); 
+            $t->boolean('masih_kerja')->default(true);
+            $t->date('terakhir_kerja')->nullable();
+            $t->boolean('status_lock_admin')->default(false);
             $t->timestamps();
             $t->unique(['nama', 'uid_excel']);
         });

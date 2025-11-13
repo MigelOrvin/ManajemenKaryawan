@@ -345,25 +345,26 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: .56rem 1rem;
-      margin: 0 10px;
+      padding: .48rem .8rem;
+      margin: 0 8px;
       border-radius: 10px;
       color: var(--sidebar-ink);
       font-weight: 700;
       position: relative;
       white-space: nowrap;
+      font-size: 0.9rem;
       transition: background-color var(--dur) var(--ease), transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease);
       will-change: background-color, transform, opacity;
     }
 
     .nav-link i {
-      width: 44px;
-      min-width: 44px;
-      height: 44px;
+      width: 36px;
+      min-width: 36px;
+      height: 36px;
       display: grid;
       place-items: center;
-      font-size: 1.08rem;
-      border-radius: 12px;
+      font-size: 0.95rem;
+      border-radius: 10px;
       transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), filter var(--dur) var(--ease);
     }
 
@@ -433,19 +434,29 @@
     .sidebar.collapsed .nav-link,
     .sidebar.auto-collapsed .nav-link {
       justify-content: center;
-      padding: .56rem 0;
-      margin: 0 8px;
+      padding: .48rem 0;
+      margin: 0 6px;
     }
 
     .sidebar.collapsed .nav-link i,
     .sidebar.auto-collapsed .nav-link i {
       margin: 0;
+      width: 36px;
+      height: 36px;
     }
 
     .sidebar.collapsed .btn-circle,
     .sidebar.auto-collapsed .btn-circle {
-      width: 44px;
-      height: 44px;
+      width: 36px;
+      height: 36px;
+      font-size: 0.85rem;
+    }
+
+    .sidebar.collapsed .nav-dropdown-toggle,
+    .sidebar.auto-collapsed .nav-dropdown-toggle {
+      justify-content: center;
+      padding: .48rem 0;
+      margin: 0 6px;
     }
 
     /* SIDEBAR FOOTER */
@@ -623,6 +634,8 @@
       box-shadow: 0 0 0 4px rgba(92, 169, 255, .15);
     }
 
+    /* Dropdown styles removed - not used (Karyawan and Absensi are separate links now) */
+
     /* Finder-style overlap anim */
     @keyframes fadeScale {
       0% {
@@ -740,17 +753,21 @@
           href="{{ route('dashboard') }}" data-title="Dashboard">
           <i class="bi bi-speedometer2"></i> <span class="text-label">Dashboard</span>
         </a>
-        <a class="nav-link with-transition {{ request()->routeIs('import.*') ? 'active':'' }}"
-          href="{{ route('import.form') }}" data-title="Import">
-          <i class="bi bi-file-earmark-arrow-up"></i> <span class="text-label">Import</span>
-        </a>
-        <a class="nav-link with-transition {{ request()->routeIs('absen.index') ? 'active':'' }}"
-          href="{{ route('absen.index') }}" data-title="Karyawan">
+        {{-- Import dipindah ke halaman Absensi (toolbar), menu khusus disembunyikan --}}
+
+        <a class="nav-link with-transition {{ request()->routeIs('karyawan.info') ? 'active':'' }}"
+          href="" data-title="Karyawan">
           <i class="bi bi-people"></i> <span class="text-label">Karyawan</span>
         </a>
-        <a class="nav-link with-transition {{ request()->routeIs('reports') ? 'active':'' }}"
-          href="{{ route('reports') }}" data-title="Laporan">
-          <i class="bi bi-file-earmark-text"></i> <span class="text-label">Laporan</span>
+
+        <a class="nav-link with-transition {{ request()->routeIs('absen.*') ? 'active':'' }}"
+          href="{{ route('absen.index') }}" data-title="Absensi">
+          <i class="bi bi-journal-check"></i> <span class="text-label">Absensi</span>
+        </a>
+
+        <a class="nav-link with-transition {{ request()->routeIs('settings') ? 'active':'' }}"
+          href="{{ route('settings') }}" data-title="Settings">
+          <i class="bi bi-gear"></i> <span class="text-label">Settings</span>
         </a>
       </nav>
 
@@ -803,7 +820,7 @@
       }
     }
     refreshImportStatus();
-    setInterval(refreshImportStatus, 60000); // update tiap 1 menit
+    setInterval(refreshImportStatus, 60000); 
 
     // === Theme Sync ===
     (function() {
@@ -947,6 +964,7 @@
       const navLinks = document.querySelectorAll('.nav-link');
       const logoutForm = document.getElementById('logoutForm');
 
+      // Dropdown behavior removed. Nav now uses standalone links.
       function isSameOrigin(url) {
         try {
           const u = new URL(url, location.href);
@@ -958,9 +976,13 @@
 
       function setActiveNav(pathname) {
         navLinks.forEach(a => {
-          const aURL = new URL(a.href, location.href);
-          if (aURL.pathname === pathname) a.classList.add('active');
-          else a.classList.remove('active');
+          try {
+            const aURL = new URL(a.href, location.href);
+            if (aURL.pathname === pathname) a.classList.add('active');
+            else a.classList.remove('active');
+          } catch (e) {
+            a.classList.remove('active');
+          }
         });
       }
 
@@ -1045,6 +1067,19 @@
         loadPage(href, true);
       });
 
+      // Close all dropdowns when sidebar toggle is clicked (collapsed mode)
+      const sidebar = document.getElementById('sidebar');
+      sidebar?.addEventListener('click', (e) => {
+        if (e.target.closest('.toggle-btn')) {
+          // Close all dropdowns when toggling sidebar
+          setTimeout(() => {
+            document.querySelectorAll('.nav-dropdown.active').forEach(d => {
+              d.classList.remove('active');
+            });
+          }, 100);
+        }
+      });
+
       // biarkan logout POST normal
       logoutForm?.addEventListener('submit', () => {
         /* no-op */
@@ -1117,6 +1152,74 @@
       document.addEventListener('spa:page-loaded', function(e) {
         if (!location.pathname.includes('/absensi')) {
           window.__ModalPortal.hide();
+        }
+      });
+    })();
+
+    /* ===== ATTENDANCE PORTAL (untuk detail absensi modal) ===== */
+    (function() {
+      var root = document.getElementById('attendanceRoot');
+      if (!root) {
+        root = document.createElement('div');
+        root.id = 'attendanceRoot';
+        root.className = 'attendance-root';
+        document.body.appendChild(root);
+      }
+
+      window.__AttendancePortal = {
+        mount: function(html) {
+          if (html) root.innerHTML = html;
+          root.classList.add('show');
+          root.setAttribute('aria-hidden', 'false');
+
+          // Tutup modal bila klik di backdrop
+          const backdrop = root.querySelector('.attendance-backdrop');
+          if (backdrop) {
+            backdrop.addEventListener('click', (e) => {
+              if (e.target === backdrop) {
+                window.__AttendancePortal.unmount();
+              }
+            });
+          }
+
+          // Tutup dengan tombol close
+          const closeBtn = root.querySelector('#attendanceCloseBtn');
+          if (closeBtn) {
+            closeBtn.addEventListener('click', () => {
+              window.__AttendancePortal.unmount();
+            });
+          }
+        },
+
+        unmount: function() {
+          // Clean up tooltips
+          const tooltips = document.querySelectorAll('.calendar-date-tooltip');
+          tooltips.forEach(t => t.remove());
+          
+          root.innerHTML = '';
+          root.classList.remove('show');
+          root.setAttribute('aria-hidden', 'true');
+        },
+
+        find: function(sel) {
+          return root.querySelector(sel);
+        },
+
+        show: function() {
+          root.classList.add('show');
+          root.setAttribute('aria-hidden', 'false');
+        },
+
+        hide: function() {
+          root.classList.remove('show');
+          root.setAttribute('aria-hidden', 'true');
+        }
+      };
+
+      // Hide ketika navigasi ke page lain
+      document.addEventListener('spa:page-loaded', function(e) {
+        if (!location.pathname.includes('/absensi')) {
+          window.__AttendancePortal.hide();
         }
       });
     })();

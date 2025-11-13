@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\AbsensiController;
+use App\Http\Controllers\KaryawanController;
 // Route::get('/', fn() => redirect()->route('import.form')); // optional: root -> form
 
 // Route::get('/absen', [AbsensiController::class, 'index'])->name('absen.index');
@@ -31,6 +32,7 @@ use App\Http\Controllers\AbsensiController;
 
 use App\Http\Controllers\SimpleAuthController;
 use App\Http\Middleware\SimpleAuth;
+use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 Route::get('/login', [SimpleAuthController::class, 'showLogin'])->name('login');
@@ -68,21 +70,29 @@ Route::middleware(SimpleAuth::class)->group(function () {
     // Dashboard utama setelah login
     Route::view('/', 'pages.dashboard')->name('dashboard');
 
-    // Import Data
+    // Import Data (tersedia via halaman Absensi, tautan sidebar akan disembunyikan)
     Route::get('/import', [ImportController::class, 'form'])->name('import.form');
 
     // Halaman Absen
 
-    // Halaman Reports
-    Route::view('/reports', 'pages.reports')->name('reports');
+    // Settings
+    Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
+    Route::post('/settings', [SettingsController::class, 'save'])->name('settings.save');
 
 
     Route::get('/absensi', [AbsensiController::class, 'index'])->name('absen.index');
     Route::get('/absensi/summary', [AbsensiController::class, 'summary'])->name('absen.summary');
     Route::get('/absensi/grid', [AbsensiController::class, 'grid'])->name('absen.grid');
+    Route::get('/absensi/export', [AbsensiController::class, 'export'])->name('absen.export');
+    Route::get('/api/absensi/detail/{user_id}/{year}/{month}', [AbsensiController::class, 'detail'])->name('absen.detail');
+
+    // Karyawan routes
+    // Route::get('/karyawan', [KaryawanController::class, 'info'])->name('karyawan.info');
+    // Route::get('/api/karyawan/{user_id}', [KaryawanController::class, 'detail'])->name('karyawan.detail');
+    // Route::get('/api/karyawan-search', [KaryawanController::class, 'search'])->name('karyawan.search');
 
     Route::post('/absensi/import', [ImportController::class, 'store'])->name('import.store');
-
-    // Laporan
-    Route::view('/reports', 'pages.reports')->name('reports');
+    Route::post('/absensi/import/resolve-conflicts', [ImportController::class, 'resolveConflicts'])->name('import.resolveConflicts');
+    
+    // Settings (duplicate safeguard outside group removed)
 });
