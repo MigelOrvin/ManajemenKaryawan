@@ -34,7 +34,7 @@ if errorlevel 1 (
   exit /b
 )
 
-REM
+REM === Cek dan install dependencies jika vendor belum ada ===
 if not exist "%APP_DIR%\vendor" (
   echo.
   echo [INFO] Folder vendor tidak ditemukan. Menginstal dependencies dengan Composer...
@@ -46,6 +46,25 @@ if not exist "%APP_DIR%\vendor" (
   echo [INFO] Instalasi dependencies selesai.
   echo.
 )
+
+REM === Setup .env file ===
+if not exist "%APP_DIR%\.env" (
+  echo [INFO] File .env tidak ditemukan. Membuat dari .env.example...
+  if exist "%APP_DIR%\.env.example" (
+    copy "%APP_DIR%\.env.example" "%APP_DIR%\.env"
+  )
+)
+
+REM === Generate app key jika belum ada ===
+cd /d "%APP_DIR%"
+echo [INFO] Mengatur application key...
+"%PHP_DIR%\php.exe" artisan key:generate --force
+
+REM === Clear cache untuk menghindari 500 error ===
+echo [INFO] Membersihkan cache...
+"%PHP_DIR%\php.exe" artisan config:cache --force
+"%PHP_DIR%\php.exe" artisan cache:clear --force
+echo [INFO] Setup selesai.
 
 echo Menjalankan server Laravel...
 cd /d "%APP_DIR%"
