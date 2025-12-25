@@ -1723,8 +1723,8 @@
             })
           ]);
           if (my !== runId) return;
-          chips.hadir.textContent = safeNum(sum?.rata_rata_hadir).toFixed(1);
-          chips.tidak.textContent = safeNum(sum?.rata_rata_tidak_hadir).toFixed(1);
+          chips.hadir.textContent = Math.round(safeNum(sum?.rata_rata_hadir));
+          chips.tidak.textContent = Math.round(safeNum(sum?.rata_rata_tidak_hadir));
           chips.persen.textContent = safeNum(sum?.rata_rata_persen_kehadiran).toFixed(1) + "%";
           chips.pegawai.textContent = safeNum(sum?.total_pegawai);
           gridBody.innerHTML = (!rows?.length) ? `<tr><td colspan="9" class="text-center py-4">Tidak ada data pada periode ini.</td></tr>` :
