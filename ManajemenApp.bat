@@ -8,18 +8,18 @@ set "ROOT=%~dp0"
 set "PHP_DIR=%ROOT%runtime\php"
 set "APP_DIR=%ROOT%main"
 
-REM === Tambahkan PHP portable ke PATH ===
+REM 
 set "PATH=%PHP_DIR%;%PATH%"
 set "PHPRC=%PHP_DIR%"
 
-REM === Cek keberadaan PHP ===
+REM 
 if not exist "%PHP_DIR%\php.exe" (
   echo [ERROR] php.exe tidak ditemukan di: %PHP_DIR%
   pause
   exit /b
 )
 
-REM === Cek keberadaan project Laravel ===
+REM 
 if not exist "%APP_DIR%\artisan" (
   echo [ERROR] File artisan tidak ditemukan di: %APP_DIR%
   pause
@@ -34,7 +34,7 @@ if errorlevel 1 (
   exit /b
 )
 
-REM === Cek dan install dependencies jika vendor belum ada ===
+REM
 if not exist "%APP_DIR%\vendor" (
   echo.
   echo [INFO] Folder vendor tidak ditemukan. Menginstal dependencies dengan Composer...
@@ -47,7 +47,7 @@ if not exist "%APP_DIR%\vendor" (
   echo.
 )
 
-REM === Setup .env file ===
+REM
 if not exist "%APP_DIR%\.env" (
   echo [INFO] File .env tidak ditemukan. Membuat dari .env.example...
   if exist "%APP_DIR%\.env.example" (
@@ -55,12 +55,12 @@ if not exist "%APP_DIR%\.env" (
   )
 )
 
-REM === Generate app key jika belum ada ===
+REM 
 cd /d "%APP_DIR%"
 echo [INFO] Mengatur application key...
 "%PHP_DIR%\php.exe" artisan key:generate --force
 
-REM === Clear cache untuk menghindari 500 error ===
+REM
 echo [INFO] Membersihkan cache...
 "%PHP_DIR%\php.exe" artisan config:cache --force
 "%PHP_DIR%\php.exe" artisan cache:clear --force
