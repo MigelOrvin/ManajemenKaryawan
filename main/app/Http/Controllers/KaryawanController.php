@@ -19,12 +19,14 @@ class KaryawanController extends Controller
             ->pluck('departemen')
             ->toArray();
 
-        $selectedDivisi = request()->query('divisi');
+        $statusFilter = request()->query('status');
+        $divisiFilter = request()->query('divisi');
         $qStr = request()->query('q');
 
         $q = DB::table('pegawai');
-        if (!empty($selectedDivisi)) {
-            $q->where('departemen', $selectedDivisi);
+
+        if (!empty($divisiFilter)) {
+            $q->where('departemen', $divisiFilter);
         }
 
         if (!empty($qStr)) {
@@ -91,6 +93,20 @@ class KaryawanController extends Controller
             return $row;
         });
 
+        // Filter berdasarkan status jika ada
+        if (!empty($statusFilter)) {
+            $karyawan = $karyawan->filter(function ($row) use ($statusFilter) {
+                if ($statusFilter === 'aktif') {
+                    return !$row->status_lock_admin && $row->masih_kerja;
+                } elseif ($statusFilter === 'tidak-aktif') {
+                    return !$row->status_lock_admin && !$row->masih_kerja;
+                } elseif ($statusFilter === 'diberhentikan') {
+                    return (bool)$row->status_lock_admin;
+                }
+                return true;
+            })->values();
+        }
+
         // Sort by masih_kerja (true first) then by normalized nama
         $karyawan = $karyawan->sortBy([
             ['masih_kerja', 'desc'],
@@ -109,7 +125,8 @@ class KaryawanController extends Controller
             'karyawans' => $karyawan,
             'divisiList' => $divisiList,
             'divisionCounts' => $divisionCounts,
-            'selectedDivisi' => $selectedDivisi,
+            'statusFilter' => $statusFilter,
+            'divisiFilter' => $divisiFilter,
             'pinjamanTotals' => $pinjamanTotals,
             'latestAbsenDate' => $latestAbsenDate,
         ]);

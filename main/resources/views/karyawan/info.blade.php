@@ -354,16 +354,16 @@
   <div class="toolbar mb-3">
     <div class="row g-2">
 
-      <!-- Divisi -->
+      <!-- Status Filter -->
       <div class="col-12 col-md-4">
-        <label class="small hc-muted mb-1">Divisi</label>
+        <label class="small hc-muted mb-1">Status</label>
         <div class="input-group">
-          <span class="input-group-text"><i class="bi bi-building"></i></span>
-          <select id="filterDivisi" class="form-select">
-            <option value="">Semua Divisi</option>
-            @foreach($divisiList ?? [] as $d)
-            <option value="{{ $d }}" {{ ($selectedDivisi ?? '') === $d ? 'selected' : '' }}>{{ $d }}</option>
-            @endforeach
+          <span class="input-group-text"><i class="bi bi-person-check"></i></span>
+          <select id="filterStatus" class="form-select">
+            <option value="">Semua Status</option>
+            <option value="aktif" {{ (request()->query('status') ?? '') === 'aktif' ? 'selected' : '' }}>Aktif</option>
+            <option value="tidak-aktif" {{ (request()->query('status') ?? '') === 'tidak-aktif' ? 'selected' : '' }}>Tidak Aktif</option>
+            <option value="diberhentikan" {{ (request()->query('status') ?? '') === 'diberhentikan' ? 'selected' : '' }}>Diberhentikan</option>
           </select>
         </div>
       </div>
@@ -385,9 +385,9 @@
   <div class="glass-card mb-3">
     <div class="d-flex flex-wrap gap-2">
 
-      <div class="chip clickable" data-divisi="">
+      <div class="chip clickable total-chip" data-divisi="">
         <i class="bi bi-people"></i>
-        <span>Total Karyawan</span>
+        <span>Semua Karyawan</span>
         <b>{{ array_sum($divisionCounts ?? []) }}</b>
       </div>
 
@@ -543,17 +543,29 @@
 
   (function() {
     const tableBody = document.getElementById('karyawanTable');
-    const filterDivisi = document.getElementById('filterDivisi');
+    const filterStatus = document.getElementById('filterStatus');
     const filterSearch = document.getElementById('filterSearch');
     const chips = document.querySelectorAll('.chip.clickable');
+    let currentDivisiFilter = ''; // Track current divisi filter from chips
 
+    // Chips buat divisi atau total - bisa diklik untuk filter
     chips.forEach(c => c.addEventListener('click', () => {
-      filterDivisi.value = c.dataset.divisi || '';
+      currentDivisiFilter = c.dataset.divisi || '';
       updateActiveChip();
       triggerLoad();
     }));
 
-    if (filterDivisi) filterDivisi.addEventListener('change', triggerLoad);
+    function updateActiveChip() {
+      chips.forEach(ch => {
+        if ((ch.dataset.divisi || '') === currentDivisiFilter) {
+          ch.classList.add('active');
+        } else {
+          ch.classList.remove('active');
+        }
+      });
+    }
+
+    if (filterStatus) filterStatus.addEventListener('change', triggerLoad);
     if (filterSearch) filterSearch.addEventListener('input', debounce(triggerLoad, 600));
 
     function debounce(fn, delay) {
@@ -579,20 +591,13 @@
     `;
     }
 
-    function updateActiveChip() {
-      const current = (filterDivisi && filterDivisi.value) || '';
-      chips.forEach(ch => {
-        if ((ch.dataset.divisi || '') === current) ch.classList.add('active');
-        else ch.classList.remove('active');
-      });
-    }
-
     async function triggerLoad() {
       try {
         renderShimmer();
 
         const params = new URLSearchParams({
-          divisi: (filterDivisi && filterDivisi.value) || '',
+          status: (filterStatus && filterStatus.value) || '',
+          divisi: currentDivisiFilter || '',
           q: (filterSearch && filterSearch.value) || ''
         });
 
