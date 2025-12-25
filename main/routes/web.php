@@ -84,8 +84,10 @@ Route::get('/api/last-import', function () {
 // Atau langsung kelas middleware:
 Route::middleware(SimpleAuth::class)->group(function () {
 
-    // Dashboard utama setelah login
-    Route::view('/', 'pages.dashboard')->name('dashboard');
+    // Dashboard - redirect to karyawan
+    Route::get('/', function () {
+        return redirect()->route('karyawan.info');
+    })->name('dashboard');
 
     // Import Data (tersedia via halaman Absensi, tautan sidebar akan disembunyikan)
     Route::get('/import', [ImportController::class, 'form'])->name('import.form');

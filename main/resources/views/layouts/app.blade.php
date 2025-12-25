@@ -742,11 +742,6 @@
       <div class="nav-title"><span class="text-label">Menu</span></div>
 
       <nav class="nav flex-column snav" role="navigation" id="mainNav">
-        <a class="nav-link with-transition {{ request()->routeIs('dashboard') ? 'active':'' }}"
-          href="{{ route('dashboard') }}" data-title="Dashboard">
-          <i class="bi bi-speedometer2"></i> <span class="text-label">Dashboard</span>
-        </a>
-
         <a class="nav-link with-transition {{ request()->routeIs('karyawan.info') ? 'active':'' }}"
           href="{{ route('karyawan.info') }}" data-title="Karyawan">
           <i class="bi bi-people"></i> <span class="text-label">Karyawan</span>
