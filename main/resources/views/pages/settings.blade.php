@@ -181,9 +181,7 @@
     box-shadow: 0 4px 16px rgba(92, 169, 255, .28);
   }
 
-  /* ============================
-   SAVE BUTTON — macOS Aqua
-   ============================ */
+
 
   .save-btn {
     margin-top: 26px;
@@ -192,7 +190,6 @@
     border-radius: 14px;
     font-weight: 800;
     font-size: .92rem;
-    /* patched */
     color: #fff;
     background: linear-gradient(135deg, var(--grad1), var(--grad2));
     box-shadow: 0 8px 22px rgba(92, 169, 255, .28);
@@ -204,9 +201,6 @@
     transform: translateY(-2px);
   }
 
-  /* ============================
-   ALERT SUCCESS
-   ============================ */
   .alert-lite {
     border: 1px solid var(--border);
     border-radius: 12px;
@@ -220,48 +214,47 @@
   [data-theme="dark"] .alert-lite {
     color: #bbf7d0;
   }
-  /* RESET DEFAULT — macOS secondary glass button */
-.reset-btn {
-  border: 1px solid var(--border);
-  padding: 9px 18px;
-  border-radius: 12px;
-  font-weight: 700;
-  font-size: .9rem;
-  background: linear-gradient(180deg,
-      rgba(127,132,156,.10),
-      rgba(127,132,156,.04)
-  );
-  color: var(--text);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: .25s var(--ease);
-  backdrop-filter: blur(12px);
-}
-.reset-btn:hover {
-  transform: translateY(-2px);
-  background: linear-gradient(135deg,
-      var(--grad1),
-      var(--grad2)
-  );
-  color: #fff;
-  border-color: transparent;
-  box-shadow: 0 8px 22px rgba(92,169,255,.22);
-}
-[data-theme="dark"] .reset-btn {
-  background: rgba(255,255,255,.06);
-}
-[data-theme="dark"] .reset-btn i,
-[data-theme="dark"] .save-btn i {
-    color: #fff;
-}
 
+  .reset-btn {
+    border: 1px solid var(--border);
+    padding: 9px 18px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: .9rem;
+    background: linear-gradient(180deg,
+        rgba(127, 132, 156, .10),
+        rgba(127, 132, 156, .04));
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: .25s var(--ease);
+    backdrop-filter: blur(12px);
+  }
+
+  .reset-btn:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(135deg,
+        var(--grad1),
+        var(--grad2));
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 8px 22px rgba(92, 169, 255, .22);
+  }
+
+  [data-theme="dark"] .reset-btn {
+    background: rgba(255, 255, 255, .06);
+  }
+
+  [data-theme="dark"] .reset-btn i,
+  [data-theme="dark"] .save-btn i {
+    color: #fff;
+  }
 </style>
 
 
 <div class="settings-wrap">
 
-  <!-- ========================= HERO ========================= -->
   <div class="hero mb-4" id="hero">
     <div class="shine"></div>
 
@@ -272,8 +265,8 @@
 
       <div class="toolbar">
         <button type="button" id="btnResetDefault" class="reset-btn">
-        <i class="bi bi-stars"></i> Reset Default
-    </button>
+          <i class="bi bi-stars"></i> Reset Default
+        </button>
       </div>
     </div>
   </div>
@@ -289,8 +282,7 @@
   <div class="alert alert-danger">Input tidak valid. Cek kembali jam yang dimasukkan.</div>
   @endif
 
-
-  <!-- ========================= FORM ========================= -->
+  <!-- Form -->
   <form method="POST" action="{{ route('settings.save') }}" id="settingsForm">
     @csrf
 
@@ -300,9 +292,7 @@
         <div class="title-main">Pengaturan Per Divisi</div>
       </div>
 
-      @php $divisions = $divisions ?? ['Admin','Pabrik Cowo','Pabrik Cewe','Ruko']; @endphp
-
-      @foreach($divisions as $div)
+      @foreach($divisions ?? [] as $div)
       @php
       $row = ($settings[$div] ?? [
       'jam_masuk'=>'08:15:00',
@@ -317,7 +307,6 @@
         <div class="div-title">{{ $div }}</div>
         <div class="div-sub">Waktu kerja & lembur</div>
 
-        <!-- 3 inputs in a row -->
         <div class="input-row mt-3">
 
           <!-- Masuk -->
@@ -357,7 +346,6 @@
 
     </div>
 
-    <!-- SAVE BUTTON -->
     <button class="save-btn">
       <i class="bi bi-save"></i> Simpan Pengaturan
     </button>
@@ -366,7 +354,6 @@
   </form>
 </div>
 
-<!-- ========================= PAGE SCRIPT ========================= -->
 <script data-page-script>
   (function() {
 
@@ -394,30 +381,24 @@
 
     /* Button: Reset Default */
     btnResetDefault?.addEventListener('click', () => {
-      const defs = {
+      // Default shift untuk divisi khusus
+      const specialDefs = {
         'Admin': {
           jam_masuk: '08:15',
           jam_pulang: '16:00',
           jam_lembur: '16:30'
         },
-        'Pabrik Cowo': {
-          jam_masuk: '07:15',
-          jam_pulang: '16:00',
-          jam_lembur: '16:30'
-        },
-        'Pabrik Cewe': {
-          jam_masuk: '07:15',
-          jam_pulang: '16:00',
-          jam_lembur: '16:30'
-        },
-        'Ruko': {
-          jam_masuk: '07:15',
-          jam_pulang: '16:00',
-          jam_lembur: '16:30'
-        },
       };
+      
+      // Default umum untuk divisi lainnya
+      const generalDef = {
+        jam_masuk: '07:15',
+        jam_pulang: '16:00',
+        jam_lembur: '16:30'
+      };
+      
       Object.keys(blocks).forEach(div => {
-        const d = defs[div] || defs['Admin'];
+        const d = specialDefs[div] || generalDef;
         blocks[div].jam_masuk.value = d.jam_masuk;
         blocks[div].jam_pulang.value = d.jam_pulang;
         blocks[div].jam_lembur.value = d.jam_lembur;

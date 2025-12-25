@@ -15,8 +15,12 @@ class ReportParser
     /** Rentang waktu siang untuk klasifikasi single-scan sebagai "keluar" */
     private const NOON_HOUR = 12;
 
-    /** Pola rentang periode di B5 seperti "01/07/2025~31/07/2025" (dd/mm/yyyy~dd/mm/yyyy) */
-    private const PERIOD_RE = '/(\d{2})\/(\d{2})\/(\d{4})~(\d{2})\/(\d{2})\/(\d{4})/';
+    /** Pola rentang periode - support multiple formats */
+    // Format 1: dd/mm/yyyy~dd/mm/yyyy (e.g., "01/07/2025~31/07/2025")
+    private const PERIOD_RE_DMY = '/(\d{2})\/(\d{2})\/(\d{4})~(\d{2})\/(\d{2})\/(\d{4})/';
+    
+    // Format 2: yyyy-mm-dd~yyyy-mm-dd (e.g., "2025-11-01~2025-11-29")
+    private const PERIOD_RE_YMD = '/(\d{4})-(\d{2})-(\d{2})~(\d{4})-(\d{2})-(\d{2})/';
     
     /** Storage untuk conflict detection */
     private array $uidConflicts = [];
@@ -80,11 +84,23 @@ class ReportParser
     private function parsePeriod(?string $raw): ?array
     {
         if (!$raw) return null;
-        if (preg_match(self::PERIOD_RE, trim($raw), $m)) {
+        
+        $raw = trim($raw);
+        
+        // Try Format 1: dd/mm/yyyy~dd/mm/yyyy
+        if (preg_match(self::PERIOD_RE_DMY, $raw, $m)) {
             $from = sprintf('%04d-%02d-%02d', (int)$m[3], (int)$m[2], (int)$m[1]);
             $to   = sprintf('%04d-%02d-%02d', (int)$m[6], (int)$m[5], (int)$m[4]);
             return ['from' => $from, 'to' => $to];
         }
+        
+        // Try Format 2: yyyy-mm-dd~yyyy-mm-dd
+        if (preg_match(self::PERIOD_RE_YMD, $raw, $m)) {
+            $from = sprintf('%04d-%02d-%02d', (int)$m[1], (int)$m[2], (int)$m[3]);
+            $to   = sprintf('%04d-%02d-%02d', (int)$m[4], (int)$m[5], (int)$m[6]);
+            return ['from' => $from, 'to' => $to];
+        }
+        
         return null;
     }
 
@@ -123,15 +139,37 @@ class ReportParser
         $label = trim($label);
         if ($label === '' || $label === null) return null;
 
-        // Ambil dua digit pertama sebagai tanggal (01..31)
-        if (!preg_match('/^(\d{1,2})\b/', $label, $m)) return null;
+        // Support berbagai format:
+        // 1. "01 Sa" (digit + space + hari singkat)
+        // 2. "1 Mo" (digit tanpa leading zero)
+        // 3. "01Sa" (tanpa space)
+        // 4. "01 Sabtu" (full day name Indonesia)
+        // 5. "01 Saturday" (full day name English)
+        
+        // Extract digit(s) di awal string
+        if (!preg_match('/^(\d{1,2})/', $label, $m)) return null;
         $d = (int)$m[1];
+        
+        // Validasi range tanggal (1-31)
+        if ($d < 1 || $d > 31) return null;
 
         // Gunakan bulan & tahun dari period.from
         $from = new DateTimeImmutable($period['from']);
-        // Jika tanggal melebihi jumlah hari, tetap biarkan; batasan real akan empty di excel terakhir
-        $date = $from->setDate((int)$from->format('Y'), (int)$from->format('m'), $d);
-        return $date->format('Y-m-d');
+        
+        // Cek apakah tanggal valid untuk bulan ini
+        $year = (int)$from->format('Y');
+        $month = (int)$from->format('m');
+        $lastDay = (int)$from->format('t'); // jumlah hari di bulan ini
+        
+        // Jika tanggal melebihi hari terakhir bulan, skip (misal: 31 Feb)
+        if ($d > $lastDay) return null;
+        
+        try {
+            $date = $from->setDate($year, $month, $d);
+            return $date->format('Y-m-d');
+        } catch (\Exception $e) {
+            return null;
+        }
     }
 
 
@@ -156,7 +194,24 @@ class ReportParser
         if (!$periodRaw) {
             $periodRaw = (string)$ws->getCell($fallbackPeriodCell)->getCalculatedValue();
         }
+        
+        Log::info("🗓️ Period raw value", [
+            'block_period_cell' => $block['period'],
+            'fallback_cell' => $fallbackPeriodCell,
+            'raw_value' => $periodRaw,
+            'name' => $name,
+        ]);
+        
         $period = $this->parsePeriod($periodRaw);
+        
+        if (!$period) {
+            Log::warning("⚠️ Period parse FAILED", [
+                'raw' => $periodRaw,
+                'name' => $name,
+                'dept' => $dept,
+            ]);
+        }
+        
         // Jika gagal parse period, tetap lanjut tanpa isian period (bisa null)
         $periodFrom = $period['from'] ?? null;
         $periodTo   = $period['to']   ?? null;

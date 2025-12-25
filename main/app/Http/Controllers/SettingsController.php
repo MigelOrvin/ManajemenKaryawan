@@ -8,34 +8,61 @@ use App\Models\ShiftSetting;
 
 class SettingsController extends Controller
 {
-    private array $divisions = ['Admin','Pabrik Cowo','Pabrik Cewe','Ruko'];
-
     public function index()
     {
-        $rows = ShiftSetting::whereIn('division', $this->divisions)
-            ->get()
-            ->keyBy('division');
+        // Get all unique divisions from pegawai table
+        $divisions = DB::table('pegawai')
+            ->select('departemen')
+            ->whereNotNull('departemen')
+            ->distinct()
+            ->orderBy('departemen')
+            ->pluck('departemen')
+            ->toArray();
 
-        $defaults = [
+        // Get existing shift settings
+        $rows = ShiftSetting::all()->keyBy('division');
+
+        // Default shift times
+        $defaultShift = [
+            'jam_masuk' => '07:15:00',
+            'jam_pulang' => '16:00:00',
+            'jam_lembur' => '16:30:00',
+        ];
+
+        // Special defaults for specific divisions
+        $specialDefaults = [
             'Admin' => ['jam_masuk'=>'08:15:00','jam_pulang'=>'16:00:00','jam_lembur'=>'16:30:00'],
-            'Pabrik Cowo' => ['jam_masuk'=>'07:15:00','jam_pulang'=>'16:00:00','jam_lembur'=>'16:30:00'],
-            'Pabrik Cewe' => ['jam_masuk'=>'07:15:00','jam_pulang'=>'16:00:00','jam_lembur'=>'16:30:00'],
-            'Ruko' => ['jam_masuk'=>'07:15:00','jam_pulang'=>'16:00:00','jam_lembur'=>'16:30:00'],
         ];
 
         $settings = [];
-        foreach ($this->divisions as $division) {
+        foreach ($divisions as $division) {
             $record = $rows[$division] ?? null;
-            $settings[$division] = [
-                'jam_masuk' => $record->jam_masuk ?? $defaults[$division]['jam_masuk'],
-                'jam_pulang'=> $record->jam_pulang ?? $defaults[$division]['jam_pulang'],
-                'jam_lembur'=> $record->jam_lembur ?? $defaults[$division]['jam_lembur'],
-            ];
+            
+            if ($record) {
+                // Use existing settings from database
+                $settings[$division] = [
+                    'jam_masuk' => $record->jam_masuk,
+                    'jam_pulang' => $record->jam_pulang,
+                    'jam_lembur' => $record->jam_lembur,
+                ];
+            } else {
+                // Auto-create default shift for new division
+                $defaults = $specialDefaults[$division] ?? $defaultShift;
+                
+                ShiftSetting::create([
+                    'division' => $division,
+                    'jam_masuk' => $defaults['jam_masuk'],
+                    'jam_pulang' => $defaults['jam_pulang'],
+                    'jam_lembur' => $defaults['jam_lembur'],
+                ]);
+                
+                $settings[$division] = $defaults;
+            }
         }
 
         return view('pages.settings', [
             'settings' => $settings,
-            'divisions' => $this->divisions,
+            'divisions' => $divisions,
         ]);
     }
 

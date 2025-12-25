@@ -61,8 +61,15 @@ class AbsensiController extends Controller
                 return 'Pabrik Cowo';
             case 'PABRIKCEWE':
                 return 'Pabrik Cewe';
-            default:
+            case 'TOKORUMAH':
+                return 'Toko Rumah';
+            case 'TOKOABUSA':
+                return 'Toko Abusa';
+            case 'RUKO':
                 return 'Ruko';
+            default:
+                // Return original capitalized if not matched
+                return ucwords(strtolower(trim($dept)));
         }
     }
 
@@ -73,7 +80,7 @@ class AbsensiController extends Controller
             $nameRaw = trim($dept);
             $nameNorm = strtoupper(str_replace([' ', '-'], '', $nameRaw));
 
-            // Attempt direct match
+            // Attempt direct match first
             $row = DB::table('shift_settings')->where('division', $nameRaw)->first();
 
             // Fallback mapping for common normalized names
@@ -83,6 +90,8 @@ class AbsensiController extends Controller
                     'RUKO' => 'Ruko',
                     'PABRIKCOWO' => 'Pabrik Cowo',
                     'PABRIKCEWE' => 'Pabrik Cewe',
+                    'TOKORUMAH' => 'Toko Rumah',
+                    'TOKOABUSA' => 'Toko Abusa',
                 ];
                 if (isset($map[$nameNorm])) {
                     $row = DB::table('shift_settings')->where('division', $map[$nameNorm])->first();
@@ -100,18 +109,14 @@ class AbsensiController extends Controller
             // ignore and use defaults
         }
 
-        // Hard defaults if settings missing
+        // Hard defaults if settings missing (general default untuk divisi baru)
         $deptU = strtoupper(trim($dept));
         switch ($deptU) {
             case 'ADMIN':
                 return ['masuk' => '08:15:00', 'pulang' => '16:00:00', 'lembur' => '16:30:00'];
-            case 'RUKO':
-                return ['masuk' => '07:15:00', 'pulang' => '16:00:00', 'lembur' => '16:30:00'];
-            case 'PABRIKCOWO':
-            case 'PABRIKCEWE':
-                return ['masuk' => '07:15:00', 'pulang' => '16:00:00', 'lembur' => '16:30:00'];
             default:
-                return ['masuk' => '08:00:00', 'pulang' => '16:00:00', 'lembur' => '16:30:00'];
+                // Default umum untuk semua divisi lainnya (termasuk Toko Rumah, Toko Abusa, dll)
+                return ['masuk' => '07:15:00', 'pulang' => '16:00:00', 'lembur' => '16:30:00'];
         }
     }
 

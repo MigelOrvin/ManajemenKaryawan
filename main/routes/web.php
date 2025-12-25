@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\KaryawanController;
+use App\Http\Controllers\GajiController;
 // Route::get('/', fn() => redirect()->route('import.form')); // optional: root -> form
 
 // Route::get('/absen', [AbsensiController::class, 'index'])->name('absen.index');
@@ -37,6 +38,22 @@ use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 Route::get('/login', [SimpleAuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [SimpleAuthController::class, 'login'])->name('login.post');
+
+// Protected routes
+Route::middleware('auth.simple')->group(function() {
+    Route::get('/gaji', [\App\Http\Controllers\GajiController::class, 'index'])->name('gaji.index');
+
+    // API
+    Route::get('/api/gaji/data', [\App\Http\Controllers\GajiController::class, 'getPayrollData']);
+    Route::get('/api/gaji/draft', [\App\Http\Controllers\GajiController::class, 'getDraft']);
+    Route::get('/api/gaji/kehadiran', [\App\Http\Controllers\GajiController::class, 'kehadiranRange']);
+    Route::get('/api/gaji/check-overlap', [\App\Http\Controllers\GajiController::class, 'checkOverlap']);
+    Route::get('/api/gaji/last-week', [\App\Http\Controllers\GajiController::class, 'lastAttendanceWeek']);
+    Route::get('/api/gaji/rate-history', [\App\Http\Controllers\GajiController::class, 'getRateHistory']);
+    Route::get('/api/gaji/export', [\App\Http\Controllers\GajiController::class, 'exportExcel'])->name('gaji.export');
+    Route::post('/api/gaji/save-draft', [\App\Http\Controllers\GajiController::class, 'saveDraft']);
+    Route::post('/api/gaji/pay', [\App\Http\Controllers\GajiController::class, 'pay']);
+});
 Route::post('/logout', [SimpleAuthController::class, 'logout'])->name('logout');
 
 Route::get('/api/last-import', function () {
@@ -87,12 +104,22 @@ Route::middleware(SimpleAuth::class)->group(function () {
     Route::get('/api/absensi/detail/{user_id}/{year}/{month}', [AbsensiController::class, 'detail'])->name('absen.detail');
 
     // Karyawan routes
-    // Route::get('/karyawan', [KaryawanController::class, 'info'])->name('karyawan.info');
-    // Route::get('/api/karyawan/{user_id}', [KaryawanController::class, 'detail'])->name('karyawan.detail');
-    // Route::get('/api/karyawan-search', [KaryawanController::class, 'search'])->name('karyawan.search');
+    Route::get('/karyawan', [KaryawanController::class, 'info'])->name('karyawan.info');
+    Route::post('/karyawan/lock', [KaryawanController::class, 'toggleLock'])->name('karyawan.toggleLock');
+
+    // API Pinjaman
+    Route::post('/api/pinjaman/add', [KaryawanController::class, 'addPinjaman'])->name('pinjaman.add');
+    Route::post('/api/pinjaman/adjust', [KaryawanController::class, 'adjustPinjaman'])->name('pinjaman.adjust');
+    
+    // API Karyawan Stats
+    Route::get('/api/karyawan/active-count', [KaryawanController::class, 'getActiveCount'])->name('karyawan.activeCount');
+
 
     Route::post('/absensi/import', [ImportController::class, 'store'])->name('import.store');
     Route::post('/absensi/import/resolve-conflicts', [ImportController::class, 'resolveConflicts'])->name('import.resolveConflicts');
+    
+    // Gaji
+    Route::get('/gaji', [GajiController::class, 'index'])->name('gaji.index');
     
     // Settings (duplicate safeguard outside group removed)
 });

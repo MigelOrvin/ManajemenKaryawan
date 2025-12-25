@@ -856,6 +856,33 @@
   border: 1px solid rgba(255, 255, 255, .1);
 }
 
+/* Indikator telat/pulang cepat di pojok kanan atas */
+.calendar-date-indicator {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  z-index: 1;
+}
+
+/* Indikator hanya telat (merah) */
+.calendar-date-indicator.telat-only {
+  background: #ef4444;
+}
+
+/* Indikator hanya pulang cepat (ungu) */
+.calendar-date-indicator.cepat-only {
+  background: #a855f7;
+}
+
+/* Indikator telat DAN pulang cepat (setengah merah setengah ungu) */
+.calendar-date-indicator.telat-cepat {
+  background: linear-gradient(90deg, #ef4444 0%, #ef4444 50%, #a855f7 50%, #a855f7 100%);
+}
+
 .btn-detail-arrow {
   background: transparent;
   border: none;
@@ -1308,9 +1335,10 @@
           <i class="bi bi-arrow-counterclockwise"></i>
         </button>
       </div>
-      <div class="col-6 col-md-1">
-        <button id="btnExport" class="btn btn-grad w-100" type="button" title="Export Data">
+      <div class="col-6 col-md-auto ms-md-auto d-flex justify-content-md-end">
+        <button id="btnExport" class="btn btn-grad d-inline-flex align-items-center gap-2" type="button" title="Export Data">
           <i class="bi bi-file-earmark-arrow-down"></i>
+          <span>Export</span>
         </button>
       </div>
     </div>
@@ -1514,10 +1542,7 @@
       </div>
     </div>
   </div>
-</div>
-@endsection
-
-@push('scripts')
+<!-- Script moved inline; section ends after script -->
 <script data-page-script="absensi">
   (function() {
     "use strict";
@@ -1993,13 +2018,13 @@
       });
 
       document.addEventListener('spa:page-loaded', function(e) {
-        if (!e.detail?.url?.includes('/absensi')) {
+        if (!e.detail?.url?.includes('/absen')) {
           window.__ModalPortal?.unmount?.();
         }
       });
       // Pastikan modalRoot aktif setiap kali halaman absensi diload ulang oleh SPA
       document.addEventListener('spa:page-loaded', (e) => {
-        if (e.detail?.url?.includes('/absensi')) {
+        if (e.detail?.url?.includes('/absen')) {
           const modalRoot = document.getElementById('modalRoot');
           root?.querySelector('.import-backdrop')?.classList.remove('show');
           if (!modalRoot) {
@@ -2018,15 +2043,15 @@
 
     // Jalankan saat pertama kali page di-load penuh
     document.addEventListener('DOMContentLoaded', () => {
-      if (location.pathname.includes('/absensi')) {
+      if (location.pathname.includes('/absen')) {
         initAbsensiPage();
         initModernRangePicker();
       }
     });
 
-    // Jalankan ulang setiap kali navigasi SPA ke /absensi
+    // Jalankan ulang setiap kali navigasi SPA ke /absen
     document.addEventListener('spa:page-loaded', (e) => {
-      if (e.detail?.url?.includes('/absensi')) {
+      if (e.detail?.url?.includes('/absen')) {
         // Pastikan portal root sudah ada
         if (!document.getElementById('modalRoot')) {
           const div = document.createElement('div');
@@ -2043,7 +2068,7 @@
 
     // Tambahkan fallback untuk jaga-jaga load event
     window.addEventListener('load', () => {
-      if (location.pathname.includes('/absensi')) {
+      if (location.pathname.includes('/absen')) {
         initAbsensiPage();
         initModernRangePicker();
       }
@@ -2185,6 +2210,16 @@
 
       attendanceCalendarDates.innerHTML = '';
       
+      // Cleanup any existing tooltips before rebuilding
+      const existingTooltips = document.querySelectorAll('.calendar-date-tooltip');
+      existingTooltips.forEach(t => {
+        try {
+          t.remove();
+        } catch (e) {
+          // Ignore
+        }
+      });
+      
       // Shared tooltip state (di luar forEach loop)
       let activeTooltip = null;
       let tooltipTimeout = null;
@@ -2220,17 +2255,39 @@
             cell.classList.add('partial-attend');
           }
           
+          // Add indicator for telat/pulang cepat
+          const isTelat = dayData.telat === true;
+          const isCepatPulang = dayData.cepat_pulang === true;
+          
+          if (isTelat || isCepatPulang) {
+            const indicator = document.createElement('div');
+            indicator.className = 'calendar-date-indicator';
+            
+            if (isTelat && isCepatPulang) {
+              // Telat DAN pulang cepat: setengah merah setengah ungu
+              indicator.classList.add('telat-cepat');
+            } else if (isTelat) {
+              // Hanya telat: merah
+              indicator.classList.add('telat-only');
+            } else {
+              // Hanya pulang cepat: ungu
+              indicator.classList.add('cepat-only');
+            }
+            
+            cell.appendChild(indicator);
+          }
+          
           // Add hover handler for tooltip (use fixed positioning)
           const tooltipText = `Masuk: ${formatTime(dayData.jam_masuk)}, Keluar: ${formatTime(dayData.jam_keluar)}`;
             
           cell.addEventListener('mouseenter', (e) => {
-            // CRITICAL: Clear timeout first to prevent race condition
+            // Clear timeout first to prevent race condition
             if (tooltipTimeout) {
               clearTimeout(tooltipTimeout);
               tooltipTimeout = null;
             }
             
-            // CRITICAL: Force remove old tooltip immediately
+            // Force remove old tooltip immediately
             if (activeTooltip) {
               try {
                 activeTooltip.remove();
@@ -2249,6 +2306,7 @@
             
             // Position tooltip
             requestAnimationFrame(() => {
+              if (!tooltip.isConnected) return; // Already removed
               const rect = cell.getBoundingClientRect();
               tooltip.style.left = (rect.left + rect.width / 2 - tooltip.offsetWidth / 2) + 'px';
               tooltip.style.top = (rect.top - tooltip.offsetHeight - 10) + 'px';
@@ -2264,23 +2322,23 @@
               tooltipTimeout = null;
             }
             
-            // Hide and schedule removal
+            // Hide and schedule removal immediately
             if (activeTooltip) {
               const tooltipToRemove = activeTooltip;
+              activeTooltip = null; // Clear reference immediately
               tooltipToRemove.style.opacity = '0';
               tooltipToRemove.style.visibility = 'hidden';
               
-              tooltipTimeout = setTimeout(() => {
+              // Remove after fade out
+              setTimeout(() => {
                 try {
-                  tooltipToRemove.remove();
+                  if (tooltipToRemove.isConnected) {
+                    tooltipToRemove.remove();
+                  }
                 } catch (e) {
                   // Ignore if already removed
                 }
-                if (activeTooltip === tooltipToRemove) {
-                  activeTooltip = null;
-                }
-                tooltipTimeout = null;
-              }, 200);
+              }, 150);
             }
           });
         } else if (dayData.status === 'absen') {
@@ -2562,4 +2620,4 @@
 
   })();
 </script>
-@endpush
+@endsection

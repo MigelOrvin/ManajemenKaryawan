@@ -168,6 +168,8 @@
       border-right: 1px solid var(--border);
       box-shadow: 0 10px 30px rgba(2, 6, 23, .06);
       display: flex;
+      border-top-right-radius: 20px;
+      border-bottom-right-radius: 20px;
       flex-direction: column;
       position: relative;
       overflow: hidden;
@@ -452,13 +454,6 @@
       font-size: 0.85rem;
     }
 
-    .sidebar.collapsed .nav-dropdown-toggle,
-    .sidebar.auto-collapsed .nav-dropdown-toggle {
-      justify-content: center;
-      padding: .48rem 0;
-      margin: 0 6px;
-    }
-
     /* SIDEBAR FOOTER */
     .sidebar-footer {
       margin: 8px 10px 12px;
@@ -634,7 +629,6 @@
       box-shadow: 0 0 0 4px rgba(92, 169, 255, .15);
     }
 
-    /* Dropdown styles removed - not used (Karyawan and Absensi are separate links now) */
 
     /* Finder-style overlap anim */
     @keyframes fadeScale {
@@ -685,7 +679,6 @@
 
   <!-- GLOBAL MODAL PORTAL CSS -->
   <style>
-    /* ===== GLOBAL MODAL PORTAL ===== */
     .modal-root {
       position: fixed;
       inset: 0;
@@ -736,7 +729,7 @@
           <div class="pill" id="clockNow" aria-live="polite" aria-label="Jam saat ini">00:00</div>
         </div>
         <div class="quick-stats">
-          <div class="chip with-transition"><i class="bi bi-people"></i><span>Karyawan</span><b>42</b></div>
+          <div class="chip with-transition"><i class="bi bi-people"></i><span>Karyawan</span><b id="sidebarTotalKaryawan">-</b></div>
           <div class="chip with-transition">
             <i class="bi bi-upload"></i>
             <span>Import</span>
@@ -753,16 +746,19 @@
           href="{{ route('dashboard') }}" data-title="Dashboard">
           <i class="bi bi-speedometer2"></i> <span class="text-label">Dashboard</span>
         </a>
-        {{-- Import dipindah ke halaman Absensi (toolbar), menu khusus disembunyikan --}}
 
         <a class="nav-link with-transition {{ request()->routeIs('karyawan.info') ? 'active':'' }}"
-          href="" data-title="Karyawan">
+          href="{{ route('karyawan.info') }}" data-title="Karyawan">
           <i class="bi bi-people"></i> <span class="text-label">Karyawan</span>
         </a>
 
         <a class="nav-link with-transition {{ request()->routeIs('absen.*') ? 'active':'' }}"
           href="{{ route('absen.index') }}" data-title="Absensi">
           <i class="bi bi-journal-check"></i> <span class="text-label">Absensi</span>
+        </a>
+        <a class="nav-link with-transition {{ request()->routeIs('gaji.*') ? 'active':'' }}"
+          href="{{ route('gaji.index') }}" data-title="Gaji">
+          <i class="bi bi-cash-coin"></i> <span class="text-label">Gaji</span>
         </a>
 
         <a class="nav-link with-transition {{ request()->routeIs('settings') ? 'active':'' }}"
@@ -783,9 +779,6 @@
         </button>
 
         <div class="footer-row mt-2">
-          <a class="btn-circle with-transition" href="#" title="Kunci Layar" aria-label="Kunci Layar">
-            <i class="bi bi-lock-fill"></i>
-          </a>
           <form id="logoutForm" action="{{ route('logout') }}" method="POST" class="m-0 p-0">
             @csrf
             <button type="submit" class="btn-circle btn-logout with-transition" title="Keluar" aria-label="Keluar">
@@ -796,7 +789,7 @@
       </div>
     </aside>
 
-    <!-- MAIN -->
+    <!-- Main Page Content Layoutnya disini -->
     <main class="main">
       <div class="main-scroll" id="mainScroll">
         <div class="content with-transition" id="pageContent">
@@ -806,7 +799,7 @@
     </main>
   </div>
 
-  {{-- ASSET LOKAL --}}
+  <!-- ASSET LOKAL -->
   <script src="{{ asset('assets/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 
   <script>
@@ -819,8 +812,25 @@
         console.warn('Gagal update status import', e);
       }
     }
+    async function refreshSidebarKaryawan() {
+      try {
+        const res = await fetch('{{ url('/api/karyawan/active-count') }}', {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const total = Number(data?.total_active || 0);
+        const el = document.getElementById('sidebarTotalKaryawan');
+        if (el) el.textContent = total.toString();
+      } catch (e) {
+        console.warn('Gagal update total karyawan', e);
+      }
+    }
     refreshImportStatus();
-    setInterval(refreshImportStatus, 60000); 
+    setInterval(refreshImportStatus, 60000);
+    // Muat total karyawan saat load dan berkala (setiap 2 menit)
+    refreshSidebarKaryawan();
+    setInterval(refreshSidebarKaryawan, 120000);
 
     // === Theme Sync ===
     (function() {
@@ -852,7 +862,7 @@
       };
     })();
 
-    // === Sidebar Collapse + Auto-Collapse + Finder-style expand ===
+    //Sidebar Collapse + Auto-Collapse + Finder-style expand
     (function() {
       const AUTO_BP = 1200;
       const sidebar = document.getElementById('sidebar');
@@ -964,7 +974,7 @@
       const navLinks = document.querySelectorAll('.nav-link');
       const logoutForm = document.getElementById('logoutForm');
 
-      // Dropdown behavior removed. Nav now uses standalone links.
+
       function isSameOrigin(url) {
         try {
           const u = new URL(url, location.href);
@@ -986,6 +996,52 @@
         });
       }
 
+      function detectPageKey(pathname) {
+        // Map URL path to logical page key used by data-page-script
+        if (pathname.includes('/absen')) return 'absensi';
+        if (pathname.includes('/karyawan')) return 'karyawan';
+        if (pathname === '/' || pathname.includes('/dashboard')) return 'dashboard';
+        return 'other';
+      }
+
+      // Cek page biar ga double run scriptnya
+      window.__pageRan = window.__pageRan || {};
+      window.__loadedScriptSrcs = window.__loadedScriptSrcs || new Set();
+
+      function runFetchedPageScripts(doc, pageKey) {
+        try {
+          const scripts = doc.querySelectorAll('script[data-page-script]');
+          if (!scripts.length) return;
+          // Tandai supaya runner tidak mencoba mengkloning @@push yang sudah ada setelah kita menjalankan yang diambil
+          window.__pageRan[pageKey] = true;
+          scripts.forEach(old => {
+            const type = (old.getAttribute('type') || '').toLowerCase();
+            const isModule = type === 'module';
+            if (old.src) {
+              // Antisipasi muat ulang skrip eksternal yang sama
+              if (!window.__loadedScriptSrcs.has(old.src)) {
+                const s = document.createElement('script');
+                if (isModule) s.type = 'module';
+                s.src = old.src;
+                s.async = false;
+                document.body.appendChild(s);
+                window.__loadedScriptSrcs.add(old.src);
+              }
+              return;
+            }
+            // Inline: execute in an isolated function scope to avoid const/let re-declare errors
+            const code = old.textContent || '';
+            try {
+              (new Function(`"use strict"; (function(){\n${code}\n})();`))();
+            } catch (err) {
+              console.error('Page script error:', err);
+            }
+          });
+        } catch (e) {
+          console.warn('runFetchedPageScripts error', e);
+        }
+      }
+
       async function loadPage(url, push = true) {
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
           content.style.transform = 'translateY(16px)';
@@ -996,32 +1052,17 @@
 
         const res = await fetch(url, {
           headers: {
-            'X-Requested-With': 'fetch'
+            'X-Requested-With': 'XMLHttpRequest'
           }
         });
         const html = await res.text();
-        theDoc = new DOMParser().parseFromString(html, 'text/html');
+        const theDoc = new DOMParser().parseFromString(html, 'text/html');
         const newContent = theDoc.querySelector('#pageContent') || theDoc.querySelector('.content') || theDoc.body;
 
-        // 1) Ganti konten
+        //Ganti konten page
         content.innerHTML = newContent.innerHTML;
 
-        // 2) Re-run semua script halaman (data-page-script)
-        const pageScripts = theDoc.querySelectorAll('script[data-page-script]');
-        pageScripts.forEach((old) => {
-          const s = document.createElement('script');
-          if (old.type) s.type = old.type;
-          if (old.src) {
-            s.src = old.src;
-            s.async = false;
-          } else {
-            s.textContent = old.textContent;
-          }
-          s.dataset.pageScript = old.dataset.pageScript;
-          document.body.appendChild(s);
-        });
-
-        // 3) Scroll top + aktifkan nav + animasi masuk
+        //Scroll top + aktifkan nav + animasi masuk
         scroller.scrollTo({
           top: 0,
           left: 0,
@@ -1029,17 +1070,23 @@
         });
         const dest = new URL(url, location.href);
         setActiveNav(dest.pathname);
+        // Tandai halaman logis saat ini untuk runner skrip halaman
+        const pageKey = detectPageKey(dest.pathname);
+        content.dataset.currentPage = pageKey;
         requestAnimationFrame(() => {
           content.style.transform = 'translateY(0)';
           content.style.opacity = '1';
         });
 
-        // 4) History
+        // Jalankan skrip khusus halaman yang terdapat dalam HTML yang diambil (@@push scripts, dll.)
+        runFetchedPageScripts(theDoc, pageKey);
+
+        //History page
         if (push) history.pushState({
           url: dest.href
         }, '', dest.href);
 
-        // 5) Dispatch event init
+        //Dispatch event init (once + a delayed forced tick for late mounts)
         document.dispatchEvent(new CustomEvent('spa:page-loaded', {
           detail: {
             url: dest.href
@@ -1065,19 +1112,6 @@
         if (!isSameOrigin(href)) return;
         e.preventDefault();
         loadPage(href, true);
-      });
-
-      // Close all dropdowns when sidebar toggle is clicked (collapsed mode)
-      const sidebar = document.getElementById('sidebar');
-      sidebar?.addEventListener('click', (e) => {
-        if (e.target.closest('.toggle-btn')) {
-          // Close all dropdowns when toggling sidebar
-          setTimeout(() => {
-            document.querySelectorAll('.nav-dropdown.active').forEach(d => {
-              d.classList.remove('active');
-            });
-          }, 100);
-        }
       });
 
       // biarkan logout POST normal
@@ -1150,7 +1184,7 @@
 
       // Jangan hide setiap page load — hanya ketika berpindah page lain
       document.addEventListener('spa:page-loaded', function(e) {
-        if (!location.pathname.includes('/absensi')) {
+        if (!location.pathname.includes('/absen')) {
           window.__ModalPortal.hide();
         }
       });
@@ -1192,10 +1226,14 @@
         },
 
         unmount: function() {
-          // Clean up tooltips
+          // Clean up all tooltips globally
           const tooltips = document.querySelectorAll('.calendar-date-tooltip');
-          tooltips.forEach(t => t.remove());
-          
+          tooltips.forEach(t => {
+            try {
+              t.remove();
+            } catch (e) {}
+          });
+
           root.innerHTML = '';
           root.classList.remove('show');
           root.setAttribute('aria-hidden', 'true');
@@ -1211,6 +1249,14 @@
         },
 
         hide: function() {
+          // Clean up any tooltips when hiding
+          const tooltips = document.querySelectorAll('.calendar-date-tooltip');
+          tooltips.forEach(t => {
+            try {
+              t.remove();
+            } catch (e) {}
+          });
+
           root.classList.remove('show');
           root.setAttribute('aria-hidden', 'true');
         }
@@ -1218,7 +1264,7 @@
 
       // Hide ketika navigasi ke page lain
       document.addEventListener('spa:page-loaded', function(e) {
-        if (!location.pathname.includes('/absensi')) {
+        if (!location.pathname.includes('/absen')) {
           window.__AttendancePortal.hide();
         }
       });
@@ -1226,56 +1272,434 @@
 
     /* ===== PAGE SCRIPT RUNNER (initial & SPA) ===== */
     (function() {
-      function rerunPageScripts(scope) {
-        var container = scope || document;
-        var scripts = container.querySelectorAll('#pageContent script[data-page-script]');
+      const content = document.getElementById('pageContent');
+
+      function rerunInlinePageScripts() {
+        // Skip if fetched scripts already ran for this page (avoid double execution)
+        var pageKey = content?.dataset?.currentPage || '';
+        if (pageKey && window.__pageRan && window.__pageRan[pageKey]) return;
+        // Re-run any page scripts embedded inside #pageContent (removed and re-added on nav)
+        var scripts = document.querySelectorAll('#pageContent script[data-page-script]');
         scripts.forEach(function(old) {
-          var s = document.createElement('script');
-          if (old.type) s.type = old.type;
-          if (old.src) {
-            s.src = old.src;
-            s.async = false;
-          } else {
-            s.textContent = old.textContent;
-          }
-          s.dataset.pageScript = old.dataset.pageScript || '';
-          document.body.appendChild(s);
           old.remove();
         });
       }
 
+      // Initial run: set current page key based on URL and run inline scripts
       document.addEventListener('DOMContentLoaded', function() {
-        rerunPageScripts();
-        document.dispatchEvent(
-          new CustomEvent('spa:page-loaded', {
-            detail: {
-              url: location.href,
-              initial: true
-            }
-          })
-        );
+        // Initialize current page key for hard load
+        (function initPageKeyFromURL() {
+          var p = location.pathname;
+          if (p.includes('/absen')) content.dataset.currentPage = 'absensi';
+          else if (p.includes('/karyawan')) content.dataset.currentPage = 'karyawan';
+          else if (p === '/' || p.includes('/dashboard')) content.dataset.currentPage = 'dashboard';
+          else content.dataset.currentPage = 'other';
+        })();
+        rerunInlinePageScripts();
+        document.dispatchEvent(new CustomEvent('spa:page-loaded', {
+          detail: {
+            url: location.href,
+            initial: true
+          }
+        }));
       });
 
       window.addEventListener('load', function() {
-        document.dispatchEvent(
-          new CustomEvent('spa:page-loaded', {
-            detail: {
-              url: location.href,
-              initial: true,
-              forced: true
-            }
-          })
-        );
+        document.dispatchEvent(new CustomEvent('spa:page-loaded', {
+          detail: {
+            url: location.href,
+            initial: true,
+            forced: true
+          }
+        }));
       });
 
+      // On every SPA navigation, re-run inline scripts
       document.addEventListener('spa:page-loaded', function() {
-        rerunPageScripts();
+        rerunInlinePageScripts();
       });
     })();
   </script>
 
   <!-- Global portal element (should exist once) -->
   <div id="modalRoot" class="modal-root" aria-hidden="true"></div>
+
+  <!-- ================================
+       PINJAMAN MODAL PORTAL (GLOBAL)
+  ================================ -->
+  <div id="pinjamanPortal" style="display:none;">
+    <div class="pinjaman-backdrop" id="pinjamanBackdrop">
+      <div class="pinjaman-modal">
+        <div class="pinjaman-header">
+          <h5 id="pinjamanModalTitle" class="mb-0 fw-bold">Pinjaman Pegawai</h5>
+          <button class="pinjaman-close" onclick="closePinjamanModal()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+        <div class="pinjaman-body">
+          <input type="hidden" id="pinjamanUserId">
+          <input type="hidden" id="pinjamanType">
+          <label class="form-label mb-1">Jumlah (Rp)</label>
+          <input type="text" id="pinjamanAmount" class="form-control" inputmode="numeric" autocomplete="off" placeholder="Masukkan jumlah...">
+          <small class="text-muted d-block mt-1">Masukkan nominal yang ingin ditambah/dikurangi</small>
+        </div>
+        <div class="pinjaman-footer">
+          <button class="btn btn-secondary" onclick="closePinjamanModal()">Batal</button>
+          <button class="btn btn-primary" onclick="submitPinjaman()" id="btnSubmitPinjaman">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+  /* ==========================
+     PINJAMAN FULL MODAL STYLE
+  =========================== */
+  .pinjaman-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+    background: rgba(0,0,0,.18);
+    animation: fadeIn .25s cubic-bezier(.2,.9,.2,1);
+  }
+  .pinjaman-backdrop.show { display:flex; }
+  .pinjaman-backdrop.hide { animation: fadeOut .25s cubic-bezier(.2,.9,.2,1) forwards; }
+  @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+  @keyframes fadeOut { from{opacity:1;} to{opacity:0;} }
+  .pinjaman-modal {
+    width: min(420px,95vw);
+    border-radius: 20px;
+    background: var(--card);
+    border:1px solid var(--border);
+    overflow:hidden;
+    animation: popIn .32s cubic-bezier(.2,.9,.2,1);
+  }
+  @keyframes popIn { from{opacity:0;transform:scale(.9);} to{opacity:1;transform:scale(1);} }
+  @keyframes popOut { from{opacity:1;transform:scale(1);} to{opacity:0;transform:scale(.9);} }
+  .pinjaman-header {
+    padding:16px 18px;
+    display:flex;
+    justify-content:space-between;
+    border-bottom:1px solid var(--border);
+  }
+  .pinjaman-close {
+    border:1px solid var(--border);
+    background:transparent;
+    border-radius:12px;
+    width:38px;height:38px;
+    display:grid;place-items:center;
+    cursor:pointer;
+  }
+  .pinjaman-body { padding:18px; }
+  .pinjaman-footer {
+    padding:14px 18px;
+    border-top:1px solid var(--border);
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+  }
+  /* Dark input in modal for better contrast */
+  [data-theme='dark'] .pinjaman-modal .form-control {
+    background: rgba(17,21,32,.9);
+    color: #e5e7eb;
+    border-color: var(--border);
+  }
+  [data-theme='dark'] .pinjaman-modal .form-control::placeholder { color: #94a3b8; }
+  </style>
+
+  <script>
+  function openPinjamanModal(userId, nama, type) {
+    type = type || 'tambah'; // default tambah jika tidak ada type
+    document.getElementById('pinjamanUserId').value = userId;
+    document.getElementById('pinjamanType').value = type;
+    document.getElementById('pinjamanAmount').value = '';
+    
+    const title = type === 'tambah' ? 'Tambah Pinjaman' : 'Kurangi Pinjaman';
+    document.getElementById('pinjamanModalTitle').innerText = title + ' - ' + nama;
+    
+    const btn = document.getElementById('btnSubmitPinjaman');
+    if (btn) {
+      btn.className = type === 'tambah' ? 'btn btn-success' : 'btn btn-danger';
+      btn.innerText = type === 'tambah' ? 'Tambah' : 'Kurangi';
+    }
+    
+    const portal = document.getElementById('pinjamanPortal');
+    const backdrop = document.getElementById('pinjamanBackdrop');
+    portal.style.display = "block";
+    backdrop.classList.remove("hide");
+    backdrop.classList.add("show");
+    
+    // Focus input after animation
+    setTimeout(() => {
+      const amt = document.getElementById('pinjamanAmount');
+      if (amt) amt.focus();
+    }, 100);
+  }
+  function closePinjamanModal() {
+    const backdrop = document.getElementById('pinjamanBackdrop');
+    backdrop.classList.remove("show");
+    backdrop.classList.add("hide");
+    setTimeout(() => {
+      document.getElementById('pinjamanPortal').style.display = "none";
+      backdrop.classList.remove("hide");
+    }, 260);
+  }
+  // Format helper: show 1.000 while keeping raw numeric for submission
+  (function initPinjamanMask(){
+    const amt = document.getElementById('pinjamanAmount');
+    if (!amt) return;
+    const nf = new Intl.NumberFormat('id-ID');
+    const digitsCountLeft = (str, caret) => ((str.slice(0, caret).match(/\d/g)) || []).length;
+    const formatDigits = (digits) => digits ? nf.format(Number(digits)) : '';
+    const caretForDigits = (dCount, formatted) => {
+      if (!formatted) return 0;
+      let count = 0;
+      for (let i = 0; i < formatted.length; i++) {
+        if (/\d/.test(formatted[i])) count++;
+        if (count >= dCount) return i + 1; // place after the dCount-th digit
+      }
+      return formatted.length;
+    };
+    const reformatKeepingCaret = () => {
+      const val = amt.value || '';
+      const caret = amt.selectionStart || 0;
+      const dLeft = digitsCountLeft(val, caret);
+      const raw = val.replace(/\D/g, '');
+      const next = formatDigits(raw);
+      amt.value = next;
+      const newPos = caretForDigits(dLeft, next);
+      try { amt.setSelectionRange(newPos, newPos); } catch(e) {}
+    };
+    amt.addEventListener('input', reformatKeepingCaret);
+    amt.addEventListener('focus', reformatKeepingCaret);
+    // Reset formatting when modal opens
+    const obs = new MutationObserver(() => { if (amt.value) onInput(); });
+    const portal = document.getElementById('pinjamanPortal');
+    if (portal) obs.observe(portal, { attributes:true, attributeFilter:['style'] });
+    
+    // Enter key submit
+    amt.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitPinjaman();
+      }
+    });
+  })();
+
+  async function submitPinjaman() {
+    const user_id = document.getElementById('pinjamanUserId').value;
+    const type = document.getElementById('pinjamanType').value || 'tambah';
+    const rawStr = (document.getElementById('pinjamanAmount').value || '').replace(/[^\d]/g,'');
+    const amount = parseInt(rawStr, 10) || 0;
+    
+    if (!user_id || !amount || amount < 1) {
+      if (window.showToast) {
+        showToast('Jumlah harus diisi dan lebih dari 0', 'error');
+      } else {
+        alert("Jumlah harus diisi dan > 0");
+      }
+      return;
+    }
+
+    // Kalikan dengan -1 jika type kurang
+    const finalAmount = type === 'kurang' ? -amount : amount;
+
+    try {
+      const res = await fetch("{{ url('/api/pinjaman/adjust') }}", {
+        method: "POST",
+        credentials: 'same-origin',
+        headers: {
+          "Content-Type":"application/json",
+          "Accept":"application/json",
+          "X-CSRF-TOKEN":"{{ csrf_token() }}"
+        },
+        body: JSON.stringify({ user_id, amount: finalAmount })
+      });
+
+      // Jika server merespons dengan HTML (redirect ke login / error page), bantu debugging
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (!ct.includes('application/json')) {
+        const text = await res.text();
+        console.error('Non-JSON response from /api/pinjaman/adjust:', res.status, text);
+        if (res.status === 419 || text.toLowerCase().includes('csrf')) {
+          if (window.showToast) {
+            showToast('Session kadaluarsa. Silakan login ulang.', 'error');
+          } else {
+            alert('Session kadaluarsa atau token CSRF tidak valid. Silakan login ulang dan coba lagi.');
+          }
+        } else if (res.redirected || res.status === 302 || res.status === 301) {
+          if (window.showToast) {
+            showToast('Terjadi redirect. Pastikan Anda sudah login.', 'error');
+          } else {
+            alert('Terjadi redirect (mungkin ke halaman login). Pastikan Anda sudah login.');
+          }
+        } else {
+          if (window.showToast) {
+            showToast('Respon server tidak valid', 'error');
+          } else {
+            alert('Respon server bukan JSON. Lihat console untuk detail.');
+          }
+        }
+        return;
+      }
+
+      const j = await res.json();
+      if (!j.success) throw new Error(j.message || "Gagal menyimpan pinjaman");
+      
+      closePinjamanModal();
+      
+      const msg = type === 'tambah' 
+        ? `Pinjaman ditambah Rp ${amount.toLocaleString('id-ID')}` 
+        : `Pinjaman dikurangi Rp ${amount.toLocaleString('id-ID')}`;
+      
+      if (window.showToast) {
+        showToast(msg, 'success');
+        // Delay reload untuk toast visibility
+        setTimeout(() => location.reload(), 1800);
+      } else {
+        alert(msg);
+        location.reload();
+      }
+    } catch(e) {
+      console.error('submitPinjaman error', e);
+      if (window.showToast) {
+        showToast('Gagal: ' + (e.message || 'Terjadi kesalahan'), 'error');
+      } else {
+        alert("Gagal: " + (e.message || e));
+      }
+    }
+  }
+  </script>
+
+  <!-- GLOBAL TOAST SYSTEM -->
+  <script>
+    // Toast system - Global, persists across SPA navigation
+    (function() {
+      if (!document.getElementById('toastRoot')) {
+        const root = document.createElement('div');
+        root.id = 'toastRoot';
+        root.style.position = 'fixed';
+        root.style.zIndex = '2000';
+        root.style.right = '20px';
+        root.style.bottom = '20px';
+        root.style.display = 'flex';
+        root.style.flexDirection = 'column';
+        root.style.gap = '10px';
+        document.body.appendChild(root);
+      }
+      window.showToast = function(message, type = 'success') {
+        const el = document.createElement('div');
+        el.className = 'toast-card';
+        el.style.padding = '12px 14px';
+        el.style.borderRadius = '12px';
+        el.style.boxShadow = '0 10px 24px rgba(2,6,23,.22)';
+        el.style.border = '1px solid var(--border)';
+        el.style.backdropFilter = 'blur(8px)';
+        el.style.maxWidth = '320px';
+        el.style.color = 'var(--text)';
+        el.style.background = type === 'error' ? 'linear-gradient(135deg, rgba(255,75,75,.15), rgba(255,40,40,.10))' : 'linear-gradient(135deg, rgba(92,169,255,.15), rgba(92,169,255,.08))';
+        el.innerHTML = `<div style="display:flex;align-items:center;gap:10px;">
+          <i class="bi ${type==='error'?'bi-x-circle':'bi-check-circle'}" style="font-size:1rem;${type==='error'?'color:#ef4444':'color:#22c55e'}"></i>
+          <span style="font-weight:600;">${message}</span>
+        </div>`;
+        const root = document.getElementById('toastRoot');
+        root.appendChild(el);
+        setTimeout(() => {
+          el.style.transition = 'opacity .3s ease, transform .3s ease';
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => el.remove(), 320);
+        }, 2400);
+      }
+      
+      // Override native alert to use toast with heuristic severity
+      window.alert = function(msg) {
+        try {
+          const text = String(msg || '');
+          const m = text.toLowerCase();
+          const isError = /(gagal|error|tidak|fail|invalid|kesalahan|warning|peringatan)/.test(m);
+          window.showToast(text, isError ? 'error' : 'success');
+        } catch (_) {
+          window.showToast(msg, 'success');
+        }
+      };
+    })();
+
+    // Confirm modal component - Global
+    (function() {
+      if (!document.getElementById('confirmBackdrop')) {
+        const backdrop = document.createElement('div');
+        backdrop.id = 'confirmBackdrop';
+        backdrop.style.position = 'fixed';
+        backdrop.style.inset = '0';
+        backdrop.style.zIndex = '2050';
+        backdrop.style.display = 'none';
+        backdrop.style.alignItems = 'center';
+        backdrop.style.justifyContent = 'center';
+        backdrop.style.backdropFilter = 'blur(8px)';
+        backdrop.style.background = 'rgba(0,0,0,.2)';
+
+        const modal = document.createElement('div');
+        modal.style.width = 'min(420px, 95vw)';
+        modal.style.borderRadius = '16px';
+        modal.style.background = 'var(--card)';
+        modal.style.border = '1px solid var(--border)';
+        modal.style.boxShadow = '0 20px 60px rgba(2,6,23,.18)';
+        modal.style.padding = '16px';
+
+        modal.innerHTML = `
+          <div style="display:flex;align-items:flex-start;gap:12px;">
+            <i class="bi bi-question-circle" style="font-size:1.25rem;color:#f59e0b;"></i>
+            <div style="flex:1;">
+              <div id="confirmMessage" style="font-weight:700;color:var(--text);line-height:1.5;"></div>
+              <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+                <button id="confirmCancel" class="btn btn-sm btn-outline-secondary" style="min-width:80px;">Batal</button>
+                <button id="confirmOk" class="btn btn-sm btn-grad" style="min-width:80px;">Lanjutkan</button>
+              </div>
+            </div>
+          </div>`;
+
+        backdrop.appendChild(modal);
+        document.body.appendChild(backdrop);
+
+        let resolver = null;
+        window.showConfirm = function(message) {
+          document.getElementById('confirmMessage').textContent = message || 'Konfirmasi tindakan ini?';
+          backdrop.style.display = 'flex';
+          return new Promise((resolve) => {
+            resolver = resolve;
+          });
+        }
+        const cancelBtn = document.getElementById('confirmCancel');
+        const okBtn = document.getElementById('confirmOk');
+        
+        cancelBtn.addEventListener('click', () => {
+          backdrop.style.display = 'none';
+          resolver && resolver(false);
+        });
+        okBtn.addEventListener('click', () => {
+          backdrop.style.display = 'none';
+          resolver && resolver(true);
+        });
+        
+        // Focus states for accessibility
+        cancelBtn.addEventListener('focus', () => cancelBtn.style.outline = '2px solid var(--grad1)');
+        okBtn.addEventListener('focus', () => okBtn.style.outline = '2px solid var(--grad1)');
+        cancelBtn.addEventListener('blur', () => cancelBtn.style.outline = '');
+        okBtn.addEventListener('blur', () => okBtn.style.outline = '');
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) {
+            backdrop.style.display = 'none';
+            resolver && resolver(false);
+          }
+        });
+      }
+    })();
+  </script>
 
   @stack('scripts')
 </body>

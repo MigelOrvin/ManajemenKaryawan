@@ -9,7 +9,7 @@ return new class extends Migration {
         Schema::create('auth_admin', function (Blueprint $t) {
             $t->id();
             $t->string('name')->unique();
-            $t->string('password'); // plain text (sesuai permintaan offline)
+            $t->string('password'); 
             $t->timestamps();
         });
 
