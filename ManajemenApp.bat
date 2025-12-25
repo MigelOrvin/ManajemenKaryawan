@@ -34,6 +34,19 @@ if errorlevel 1 (
   exit /b
 )
 
+REM
+if not exist "%APP_DIR%\vendor" (
+  echo.
+  echo [INFO] Folder vendor tidak ditemukan. Menginstal dependencies dengan Composer...
+  cd /d "%APP_DIR%"
+  "%PHP_DIR%\php.exe" -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+  "%PHP_DIR%\php.exe" composer-setup.php
+  "%PHP_DIR%\php.exe" -r "unlink('composer-setup.php');"
+  "%PHP_DIR%\php.exe" composer.phar install
+  echo [INFO] Instalasi dependencies selesai.
+  echo.
+)
+
 echo Menjalankan server Laravel...
 cd /d "%APP_DIR%"
 start "" cmd /k "php artisan serve --host=127.0.0.1 --port=8000"
