@@ -716,8 +716,7 @@
       </div>
 
       <div class="side-accent">
-        <div class="h6 mb-0">Manajemen PT.APN</div>
-        <small class="opacity-75">Dashboard</small>
+        <div class="h6 mb-0">PT.Anugerah Pelangi Nusantara</div>
       </div>
 
       <div class="side-widget" id="activityWidget">
@@ -794,7 +793,6 @@
     </main>
   </div>
 
-  <!-- ASSET LOKAL -->
   <script src="{{ asset('assets/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 
   <script>
@@ -823,18 +821,15 @@
     }
     refreshImportStatus();
     setInterval(refreshImportStatus, 60000);
-    // Muat total karyawan saat load dan berkala (setiap 2 menit)
     refreshSidebarKaryawan();
     setInterval(refreshSidebarKaryawan, 120000);
 
-    // === Theme Sync ===
     (function() {
       const html = document.documentElement;
       const saved = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       html.setAttribute('data-theme', saved);
     })();
 
-    // === Tooltip saat sidebar COLLAPSED ===
     (function() {
       const nav = document.getElementById('mainNav');
       let tips = [];
@@ -913,8 +908,7 @@
       });
       setAria();
     })();
-
-    // === Theme Toggle ===
+    // Theme Toggle
     (function() {
       const btn = document.getElementById('themeToggle');
       btn?.addEventListener('click', () => {
@@ -935,8 +929,7 @@
         });
       });
     })();
-
-    // === Activity (greeting + tanggal + jam) ===
+    // Clock & Date & Greeting Update
     (function() {
       const elClock = document.getElementById('clockNow');
       const elDate = document.getElementById('todayDate');
@@ -962,7 +955,7 @@
       setInterval(update, 60_000);
     })();
 
-    // === Smooth Page Transition OFFLINE (SPA-lite) ===
+    // Single Page Application (SPA) Navigation
     (function() {
       const content = document.getElementById('pageContent');
       const scroller = document.getElementById('mainScroll');
@@ -992,7 +985,6 @@
       }
 
       function detectPageKey(pathname) {
-        // Map URL path to logical page key used by data-page-script
         if (pathname.includes('/absen')) return 'absensi';
         if (pathname.includes('/karyawan')) return 'karyawan';
         if (pathname === '/' || pathname.includes('/dashboard')) return 'dashboard';
@@ -1024,7 +1016,6 @@
               }
               return;
             }
-            // Inline: execute in an isolated function scope to avoid const/let re-declare errors
             const code = old.textContent || '';
             try {
               (new Function(`"use strict"; (function(){\n${code}\n})();`))();
@@ -1185,7 +1176,6 @@
       });
     })();
 
-    /* ===== ATTENDANCE PORTAL (untuk detail absensi modal) ===== */
     (function() {
       var root = document.getElementById('attendanceRoot');
       if (!root) {
@@ -1316,12 +1306,8 @@
     })();
   </script>
 
-  <!-- Global portal element (should exist once) -->
   <div id="modalRoot" class="modal-root" aria-hidden="true"></div>
 
-  <!-- ================================
-       PINJAMAN MODAL PORTAL (GLOBAL)
-  ================================ -->
   <div id="pinjamanPortal" style="display:none;">
     <div class="pinjaman-backdrop" id="pinjamanBackdrop">
       <div class="pinjaman-modal">
@@ -1347,9 +1333,6 @@
   </div>
 
   <style>
-  /* ==========================
-     PINJAMAN FULL MODAL STYLE
-  =========================== */
   .pinjaman-backdrop {
     position: fixed;
     inset: 0;
@@ -1397,7 +1380,6 @@
     justify-content:flex-end;
     gap:10px;
   }
-  /* Dark input in modal for better contrast */
   [data-theme='dark'] .pinjaman-modal .form-control {
     background: rgba(17,21,32,.9);
     color: #e5e7eb;
@@ -1408,7 +1390,7 @@
 
   <script>
   function openPinjamanModal(userId, nama, type) {
-    type = type || 'tambah'; // default tambah jika tidak ada type
+    type = type || 'tambah'; 
     document.getElementById('pinjamanUserId').value = userId;
     document.getElementById('pinjamanType').value = type;
     document.getElementById('pinjamanAmount').value = '';
@@ -1428,7 +1410,6 @@
     backdrop.classList.remove("hide");
     backdrop.classList.add("show");
     
-    // Focus input after animation
     setTimeout(() => {
       const amt = document.getElementById('pinjamanAmount');
       if (amt) amt.focus();
@@ -1443,7 +1424,7 @@
       backdrop.classList.remove("hide");
     }, 260);
   }
-  // Format helper: show 1.000 while keeping raw numeric for submission
+
   (function initPinjamanMask(){
     const amt = document.getElementById('pinjamanAmount');
     if (!amt) return;
@@ -1455,7 +1436,7 @@
       let count = 0;
       for (let i = 0; i < formatted.length; i++) {
         if (/\d/.test(formatted[i])) count++;
-        if (count >= dCount) return i + 1; // place after the dCount-th digit
+        if (count >= dCount) return i + 1;
       }
       return formatted.length;
     };
@@ -1471,12 +1452,11 @@
     };
     amt.addEventListener('input', reformatKeepingCaret);
     amt.addEventListener('focus', reformatKeepingCaret);
-    // Reset formatting when modal opens
     const obs = new MutationObserver(() => { if (amt.value) onInput(); });
     const portal = document.getElementById('pinjamanPortal');
     if (portal) obs.observe(portal, { attributes:true, attributeFilter:['style'] });
     
-    // Enter key submit
+
     amt.addEventListener('keypress', function(e) {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -1500,7 +1480,6 @@
       return;
     }
 
-    // Kalikan dengan -1 jika type kurang
     const finalAmount = type === 'kurang' ? -amount : amount;
 
     try {
@@ -1515,7 +1494,6 @@
         body: JSON.stringify({ user_id, amount: finalAmount })
       });
 
-      // Jika server merespons dengan HTML (redirect ke login / error page), bantu debugging
       const ct = (res.headers.get('content-type') || '').toLowerCase();
       if (!ct.includes('application/json')) {
         const text = await res.text();

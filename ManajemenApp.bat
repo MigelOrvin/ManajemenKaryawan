@@ -3,7 +3,7 @@ title Manajemen Karyawan App (Portable)
 echo Starting Manajemen Karyawan Application...
 echo.
 
-REM === Lokasi utama ===
+REM
 set "ROOT=%~dp0"
 set "PHP_DIR=%ROOT%runtime\php"
 set "APP_DIR=%ROOT%main"

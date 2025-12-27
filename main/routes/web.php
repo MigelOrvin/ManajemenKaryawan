@@ -5,32 +5,6 @@ use App\Http\Controllers\ImportController;
 use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\GajiController;
-// Route::get('/', fn() => redirect()->route('import.form')); // optional: root -> form
-
-// Route::get('/absen', [AbsensiController::class, 'index'])->name('absen.index');
-// Route::get('/', function () {
-//     return view('welcome');
-// });
-
-
-
-// Route::view('/reports', 'pages.reports')->name('reports');
-// Route::get('/absen', [AbsensiController::class, 'index'])->name('absen.index');
-// Route::view('/', 'pages.dashboard')->name('dashboard');
-// Route::get('/import', [ImportController::class, 'form'])->name('import.form');
-// Route::post('/import', [ImportController::class, 'store'])->name('import.store');
-
-
-
-
-// Route::view('/import', 'pages.import')->name('import.form');
-
-
-// Absen routes: GET for viewing / filtering, POST for form actions (placeholder)
-
-// Route::post('/absen', [AbsensiController::class, 'store'])->name('absen.store');
-
-
 use App\Http\Controllers\SimpleAuthController;
 use App\Http\Middleware\SimpleAuth;
 use App\Http\Controllers\SettingsController;
@@ -39,11 +13,11 @@ use Carbon\Carbon;
 Route::get('/login', [SimpleAuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [SimpleAuthController::class, 'login'])->name('login.post');
 
-// Protected routes
+
 Route::middleware('auth.simple')->group(function() {
     Route::get('/gaji', [\App\Http\Controllers\GajiController::class, 'index'])->name('gaji.index');
 
-    // API
+
     Route::get('/api/gaji/data', [\App\Http\Controllers\GajiController::class, 'getPayrollData']);
     Route::get('/api/gaji/draft', [\App\Http\Controllers\GajiController::class, 'getDraft']);
     Route::get('/api/gaji/kehadiran', [\App\Http\Controllers\GajiController::class, 'kehadiranRange']);
@@ -81,20 +55,14 @@ Route::get('/api/last-import', function () {
     return response()->json(['label' => $label]);
 });
 
-// Atau langsung kelas middleware:
 Route::middleware(SimpleAuth::class)->group(function () {
 
-    // Dashboard - redirect to karyawan
     Route::get('/', function () {
         return redirect()->route('karyawan.info');
     })->name('dashboard');
 
-    // Import Data (tersedia via halaman Absensi, tautan sidebar akan disembunyikan)
     Route::get('/import', [ImportController::class, 'form'])->name('import.form');
 
-    // Halaman Absen
-
-    // Settings
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
     Route::post('/settings', [SettingsController::class, 'save'])->name('settings.save');
 
@@ -105,23 +73,22 @@ Route::middleware(SimpleAuth::class)->group(function () {
     Route::get('/absensi/export', [AbsensiController::class, 'export'])->name('absen.export');
     Route::get('/api/absensi/detail/{user_id}/{year}/{month}', [AbsensiController::class, 'detail'])->name('absen.detail');
 
-    // Karyawan routes
     Route::get('/karyawan', [KaryawanController::class, 'info'])->name('karyawan.info');
     Route::post('/karyawan/lock', [KaryawanController::class, 'toggleLock'])->name('karyawan.toggleLock');
 
-    // API Pinjaman
+
     Route::post('/api/pinjaman/add', [KaryawanController::class, 'addPinjaman'])->name('pinjaman.add');
     Route::post('/api/pinjaman/adjust', [KaryawanController::class, 'adjustPinjaman'])->name('pinjaman.adjust');
     
-    // API Karyawan Stats
+
     Route::get('/api/karyawan/active-count', [KaryawanController::class, 'getActiveCount'])->name('karyawan.activeCount');
 
 
     Route::post('/absensi/import', [ImportController::class, 'store'])->name('import.store');
     Route::post('/absensi/import/resolve-conflicts', [ImportController::class, 'resolveConflicts'])->name('import.resolveConflicts');
     
-    // Gaji
+ 
     Route::get('/gaji', [GajiController::class, 'index'])->name('gaji.index');
     
-    // Settings (duplicate safeguard outside group removed)
+
 });

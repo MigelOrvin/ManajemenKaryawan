@@ -5,20 +5,12 @@
 @section('content')
 
 <style>
-  /* =============================================================
-   SETTINGS PAGE — CLEAN GLASS MACOS (REWORKED & PATCHED)
-   ============================================================= */
-
-  /* Wrapper */
   .settings-wrap {
     max-width: 1200px;
     margin: 0 auto;
     padding-bottom: 60px;
   }
 
-  /* =============================
-    HERO — macOS frosted panel
-   ============================= */
   .hero {
     position: relative;
     overflow: hidden;
@@ -37,32 +29,24 @@
         rgba(17, 21, 32, .26));
   }
 
-  /* Title (diperkecil) */
   .hero h1 {
     font-weight: 800;
     margin: 0;
     font-size: 1.6rem;
-    /* patched */
     letter-spacing: .2px;
   }
 
-  /* Remove subtext */
   .hero .sub {
     display: none !important;
   }
 
-  /* Remove glossy shine for minimal clean */
   .hero .shine {
     display: none !important;
   }
 
-  /* ===========================================
-   FULL WIDTH PANEL — Apple glass panel
-   =========================================== */
   .panel {
     margin-top: 22px;
     background: rgba(255, 255, 255, .32);
-    /* patched */
     border-radius: 20px;
     border: 1px solid var(--border);
     backdrop-filter: blur(18px) saturate(1.1);
@@ -81,18 +65,13 @@
   .panel .hdr .title-main {
     font-weight: 800;
     font-size: .92rem;
-    /* patched */
   }
 
   .panel .hdr .sub-main {
     font-size: .78rem;
-    /* patched */
     color: var(--muted);
   }
 
-  /* =======================================
-   DIVISION CARD — macOS Section
-   ======================================= */
   .division-card {
     padding: 22px 24px 22px;
     border-bottom: 1px solid var(--border);
@@ -105,7 +84,6 @@
   .div-title {
     font-weight: 800;
     font-size: 1.05rem;
-    /* patched */
     letter-spacing: .15px;
   }
 
@@ -113,10 +91,8 @@
     margin-top: -4px;
     color: var(--muted);
     font-size: .78rem;
-    /* patched */
   }
 
-  /* GRID for input row */
   .input-row {
     margin-top: 16px;
     display: grid;
@@ -124,7 +100,6 @@
     gap: 16px;
   }
 
-  /* Responsive — laptop half screen */
   @media (max-width: 980px) {
     .input-row {
       grid-template-columns: repeat(2, 1fr);
@@ -137,9 +112,7 @@
     }
   }
 
-  /* ============================
-   TIMEBOX — macOS input style (clickable)
-   ============================ */
+ 
   .timebox {
     display: flex;
     align-items: center;
@@ -271,7 +244,6 @@
     </div>
   </div>
 
-  <!-- Alerts -->
   @if(session('ok'))
   <div class="alert alert-lite p-2 px-3 mb-3 with-transition">
     <i class="bi bi-check-circle-fill me-2"></i>{{ session('ok') }}
@@ -282,7 +254,6 @@
   <div class="alert alert-danger">Input tidak valid. Cek kembali jam yang dimasukkan.</div>
   @endif
 
-  <!-- Form -->
   <form method="POST" action="{{ route('settings.save') }}" id="settingsForm">
     @csrf
 
@@ -303,13 +274,11 @@
 
       <div class="division-card">
 
-        <!-- Title -->
         <div class="div-title">{{ $div }}</div>
         <div class="div-sub">Waktu kerja & lembur</div>
 
         <div class="input-row mt-3">
 
-          <!-- Masuk -->
           <div>
             <label class="fw-bold mb-1">Jam Masuk</label>
             <div class="timebox" onclick="this.querySelector('input').showPicker()">
@@ -319,7 +288,6 @@
             </div>
           </div>
 
-          <!-- Pulang -->
           <div>
             <label class="fw-bold mb-1">Jam Pulang</label>
             <div class="timebox" onclick="this.querySelector('input').showPicker()">
@@ -329,7 +297,6 @@
             </div>
           </div>
 
-          <!-- Lembur -->
           <div>
             <label class="fw-bold mb-1">Jam Lembur</label>
             <div class="timebox" onclick="this.querySelector('input').showPicker()">
@@ -357,7 +324,6 @@
 <script data-page-script>
   (function() {
 
-    /* Interactive shine movement */
     const hero = document.getElementById('hero');
     hero?.addEventListener('pointermove', (e) => {
       const r = hero.getBoundingClientRect();
@@ -367,7 +333,7 @@
       hero.style.setProperty('--y', y + '%');
     });
 
-    /* Collect all time inputs by division */
+    /*menangambil semua input waktu berdasarkan divisi */
     const blocks = Array.from(document.querySelectorAll('[name^="settings["]')).reduce((acc, el) => {
       const m = el.name.match(/^settings\[(.+?)\]\[(.+?)\]$/);
       if (!m) return acc;

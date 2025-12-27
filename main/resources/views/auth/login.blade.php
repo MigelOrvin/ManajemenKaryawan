@@ -303,8 +303,8 @@
     <form class="glass" method="POST" action="{{ route('login.post') }}">
       @csrf
       <div class="brand-bar">
-        <div>Manajemen PT.APN</div>
-        <div class="hint"><i class="bi bi-shield-lock"></i> Login</div>
+        <div>PT.Anugerah Pelangi Nusantara</div>
+        <div class="hint">Login</div>
       </div>
 
       <div class="inner">
