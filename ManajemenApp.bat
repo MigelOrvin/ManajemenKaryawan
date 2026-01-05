@@ -66,13 +66,28 @@ echo [INFO] Membersihkan cache...
 "%PHP_DIR%\php.exe" artisan cache:clear --force
 echo [INFO] Setup selesai.
 
-echo Menjalankan server Laravel...
+REM 
+echo [INFO] Memeriksa proses server yang sedang berjalan...
+for /f "tokens=2" %%a in ('tasklist ^| findstr /i "php.exe"') do (
+  taskkill /F /PID %%a >nul 2>&1
+)
+timeout /t 1 >nul
+
+REM 
+echo [INFO] Menjalankan server Laravel di background...
 cd /d "%APP_DIR%"
-start "" cmd /k "php artisan serve --host=127.0.0.1 --port=8000"
+
+REM 
+echo Set WshShell = CreateObject("WScript.Shell") > "%TEMP%\run_hidden.vbs"
+echo WshShell.Run "cmd /c cd /d ""%APP_DIR%"" && ""%PHP_DIR%\php.exe"" artisan serve --host=127.0.0.1 --port=8000", 0, False >> "%TEMP%\run_hidden.vbs"
+cscript //nologo "%TEMP%\run_hidden.vbs"
+del "%TEMP%\run_hidden.vbs"
 
 timeout /t 3 >nul
-start "" http://127.0.0.1:8000
+start "" "http://127.0.0.1:8000"
 
 echo.
 echo [INFO] Aplikasi berhasil dijalankan di http://127.0.0.1:8000
-pause
+echo [INFO] Server berjalan di background. Tutup jendela ini atau jalankan ulang script untuk restart server.
+timeout /t 3 >nul
+exit
